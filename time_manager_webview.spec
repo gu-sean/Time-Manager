@@ -54,7 +54,9 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    # 테스트 도구는 앱에 넣지 않음: 테스트와 빌드를 같은 환경에서 하면(GitHub Actions) pytest 와
+    # 그 의존성 pygments 가 함께 묶여 실행 파일이 약 2MB 커지고 쓰지 않는 글꼴 모듈까지 들어갔음
+    excludes=["pytest", "_pytest", "pygments"],
     noarchive=False,
     optimize=0,
 )
