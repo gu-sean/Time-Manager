@@ -48,7 +48,10 @@ class CheckForUpdateTests(unittest.TestCase):
 
         self.assertFalse(result["hasUpdate"])
         self.assertEqual("", result["assetUrl"])
-        self.assertIn("실패", result["error"])
+        self.assertIn("못했어요", result["error"])
+        # 내부 오류 원문은 보이지 않음
+        self.assertNotIn("boom", result["error"])
+        self.assertNotIn("network down", result["error"])
 
 
 class DownloadAndLaunchInstallerTests(unittest.TestCase):
@@ -86,7 +89,10 @@ class DownloadAndLaunchInstallerTests(unittest.TestCase):
             result = updater.download_and_launch_installer("https://example.com/Setup.exe")
 
         self.assertFalse(result["started"])
-        self.assertIn("실패", result["error"])
+        self.assertIn("못했어요", result["error"])
+        # 내부 오류 원문은 보이지 않음
+        self.assertNotIn("boom", result["error"])
+        self.assertNotIn("network down", result["error"])
 
 
 if __name__ == "__main__":

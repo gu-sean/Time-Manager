@@ -139,7 +139,8 @@ class TestTrackerSurvives:
 
         tracker.start()
         try:
-            assert _wait_for(lambda: "OperationalError" in tracker.problem)
+            assert _wait_for(lambda: "활동을 기록하지 못하고 있어요" in tracker.problem)
+            assert "OperationalError" not in tracker.problem  # 내부 오류 이름은 보이지 않음
             assert api.get_dashboard()["problem"] == tracker.problem
             api.store.record = original
             assert _wait_for(lambda: tracker.problem == "")

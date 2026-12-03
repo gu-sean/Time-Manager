@@ -71,13 +71,14 @@ def check_for_update(timeout: float = 6.0) -> dict[str, Any]:
             "error": "",
         }
     except Exception as exc:
+        _log.warning("update check failed: %s", exc)
         return {
             "hasUpdate": False,
             "latest": "",
             "current": __version__,
             "url": "",
             "assetUrl": "",
-            "error": f"버전 확인 실패: {exc}",
+            "error": "업데이트를 확인하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요.",
         }
 
 
@@ -124,4 +125,4 @@ def download_and_launch_installer(asset_url: str, timeout: float = 60.0) -> dict
         return {"started": True, "error": ""}
     except Exception as exc:
         _log.error("Update installer download/launch failed: %s", exc)
-        return {"started": False, "error": f"업데이트 설치 실패: {exc}"}
+        return {"started": False, "error": "업데이트 파일을 내려받지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요."}

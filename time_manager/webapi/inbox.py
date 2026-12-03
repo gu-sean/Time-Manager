@@ -27,8 +27,9 @@ _MANUAL_MINUTES_LIMIT = 12 * 60
 def _describe_activity(title: str, url: str | None, app_name: str) -> dict[str, str]:
     """첫 줄은 한 일(제목 우선), 둘째 줄은 장소."""
     address = _display_label(url) if url else ""
-    label = title or address or app_name
-    where = address or app_name
+    app = _display_label(app_name)
+    label = title or address or app
+    where = address or app
     return {"label": _truncate(label, 80), "detail": "" if where == label else _truncate(where, 80)}
 
 

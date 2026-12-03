@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import logging
+import sys
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -9,6 +14,38 @@ class NotificationEntry:
     created_at: str
     title: str
     message: str
+
+
+# Windows 가 알림 제목 옆 이름·아이콘을 찾는 곳: 알림을 보내는 앱 ID 의 등록 정보
+_AUMID_KEY = "Software\\Classes\\AppUserModelId\\{}"
+# 알림을 보내는 앱 ID. v1.3.0 까지 쓰던 "시간 관리 매니저" 는 Windows 가 아이콘 없이 기억해 두어
+# 등록해도 아이콘이 나오지 않음 → 새 ID 를 쓰고, 화면에 보이는 이름은 등록 정보로 지정
+APP_ID = "TimeManager.App"
+APP_NAME = "시간 관리 매니저"
+
+
+def register_app_identity(icon: Path, data_dir: Path, app_id: str = APP_ID, display_name: str = APP_NAME) -> bool:
+    """알림에 앱 이름과 아이콘이 나오도록 사용자 영역에 등록. 실패해도 알림은 그대로 동작.
+
+    - 아이콘은 데이터 폴더에 복사: 설치본의 압축 해제 폴더는 앱을 끌 때 지워짐
+    - 등록은 설치 프로그램이 제거할 때 지움
+    """
+    if not sys.platform.startswith("win"):
+        return False
+    try:
+        import winreg
+
+        target = data_dir / "notification-icon.png"
+        payload = icon.read_bytes()
+        if not target.exists() or target.read_bytes() != payload:
+            target.write_bytes(payload)
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _AUMID_KEY.format(app_id)) as key:
+            winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, display_name)
+            winreg.SetValueEx(key, "IconUri", 0, winreg.REG_SZ, str(target))
+        return True
+    except OSError as exc:
+        _log.warning("could not register the notification icon: %s", type(exc).__name__)
+        return False
 
 
 class Notifier:
@@ -22,7 +59,7 @@ class NullNotifier(Notifier):
 
 
 class WindowsNotifier(Notifier):
-    def __init__(self, app_id: str = "시간 관리 매니저") -> None:
+    def __init__(self, app_id: str = APP_ID) -> None:
         self.app_id = app_id
         self.last_error: str | None = None
 

@@ -300,6 +300,20 @@ def complete(
     return text
 
 
+# 대화(chat)용이 아닌 모델 이름에 들어가는 말: 골라도 요청이 실패함
+_NOT_CHAT = re.compile(
+    r"(embed|tts|transcri|whisper|speech|audio|image|imagen|dall-e|veo|video|aqa|moderation|rerank|"
+    r"(^|[-/])live([-/]|$)|computer-use|robotics|lyria|nano-banana|(^|[-/])genie([-/]|$))",
+    re.IGNORECASE,
+)
+
+
+def chat_models(ids: list[str]) -> list[str]:
+    """대화에 쓸 수 있는 모델만. 걸러서 하나도 남지 않으면 원래 목록 (이름만으로 알 수 없는 서버)."""
+    kept = [model for model in ids if not _NOT_CHAT.search(model)]
+    return kept or ids
+
+
 def list_models(*, service_id: str, base_url: str, api_key: str) -> list[str]:
     """서비스가 제공하는 모델 id 목록."""
     if SERVICES[service_id].protocol == PROTOCOL_ANTHROPIC:
@@ -315,6 +329,7 @@ def list_models(*, service_id: str, base_url: str, api_key: str) -> list[str]:
             ids = sorted(str(item["id"]) for item in payload["data"])
         except (KeyError, TypeError) as exc:
             raise AIError("서버 응답이 OpenAI 호환 형식이 아닙니다.") from exc
+        ids = chat_models(ids)
     if not ids:
         raise AIError("사용할 수 있는 모델이 없습니다. 서버에 모델이 설치되어 있는지 확인하세요.")
     return ids[:_MAX_LISTED_MODELS]
@@ -343,11 +358,12 @@ def _claude_error(exc: Exception) -> AIError:
     if isinstance(exc, anthropic.RateLimitError):
         return AIError("요청 한도를 초과했습니다. 잠시 후 다시 시도하세요.")
     if isinstance(exc, anthropic.BadRequestError):
-        return AIError(f"요청이 거부되었습니다: {_short(getattr(exc, 'message', str(exc)))}")
+        _log.warning("Claude rejected the request: %s", _short(getattr(exc, "message", str(exc))))
+        return AIError("AI 서버가 요청을 받아들이지 않았어요. 다른 모델을 고르거나 잠시 후 다시 시도하세요.")
     if isinstance(exc, anthropic.APIConnectionError):  # 시간 초과 포함
         return AIError("네트워크 오류로 AI 서버에 연결하지 못했습니다.")
-    status = getattr(exc, "status_code", "?")
-    return AIError(f"AI 서버 오류가 발생했습니다 ({status}). 잠시 후 다시 시도하세요.")
+    _log.warning("Claude error %s: %s", getattr(exc, "status_code", "?"), type(exc).__name__)
+    return AIError("AI 서버에 문제가 생겼어요. 잠시 후 다시 시도하세요.")
 
 
 def complete_claude(
@@ -459,17 +475,19 @@ def _openai_request(
         with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as response:
             return json.loads(response.read(_MAX_RESPONSE_BYTES))
     except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            raise AIError("서버가 인증을 거부했습니다. API 키를 확인하세요.") from exc
-        if exc.code == 404:
-            raise AIError("서버 주소 또는 모델 이름을 찾을 수 없습니다.") from exc
-        if exc.code == 429:
-            raise AIError("요청 한도를 초과했거나 사용 가능한 크레딧이 없습니다.") from exc
         if 300 <= exc.code < 400:
             raise AIError("서버가 다른 주소로 이동을 요청했습니다. 최종 주소를 입력하세요.") from exc
-        detail = _error_detail(exc, api_key)
-        suffix = f": {detail}" if detail else ""
-        raise AIError(f"모델 서버 오류가 발생했습니다 ({exc.code}){suffix}") from exc
+        # 서버의 설명(대개 영어)과 상태 코드는 로그에만: 화면에는 사용자가 할 수 있는 일을 안내
+        _log.warning("AI server returned %s: %s", exc.code, _error_detail(exc, api_key) or "(no detail)")
+        if exc.code in (401, 403):
+            raise AIError("서버가 인증을 거부했어요. API 키를 확인하세요.") from exc
+        if exc.code == 404:
+            raise AIError(
+                "선택한 모델을 쓸 수 없거나 서버 주소가 맞지 않아요. 설정의 '모델 목록 불러오기'로 다른 모델을 골라 보세요."
+            ) from exc
+        if exc.code == 429:
+            raise AIError("요청 한도를 초과했거나 사용 가능한 크레딧이 없어요. 잠시 후 다시 시도하세요.") from exc
+        raise AIError("AI 서버에 문제가 생겼어요. 잠시 후 다시 시도하세요.") from exc
     except (OSError, http.client.HTTPException) as exc:  # URLError, 시간 초과, 연결 끊김
         raise AIError("모델 서버에 연결하지 못했습니다. 서버가 켜져 있는지 확인하세요.") from exc
     except ValueError as exc:
@@ -479,13 +497,16 @@ def _openai_request(
 def _error_detail(exc: urllib.error.HTTPError, api_key: str) -> str:
     """서버가 알려준 오류 설명 (예: "model does not support chat"). 키는 제거."""
     try:
-        error = json.loads(exc.read(_MAX_RESPONSE_BYTES))["error"]
+        payload = json.loads(exc.read(_MAX_RESPONSE_BYTES))
+        if isinstance(payload, list) and payload:  # Gemini: [{"error": {...}}]
+            payload = payload[0]
+        error = payload["error"]
         message = str(error["message"] if isinstance(error, dict) else error)
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
         return ""
     if api_key:
         message = message.replace(api_key, "***")
-    return _short(message)
+    return _short(message, 220)
 
 
 def complete_openai_compatible(

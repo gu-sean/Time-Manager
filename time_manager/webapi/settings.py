@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import logging
 import platform
 from typing import Any
 
 from time_manager import __version__
+from time_manager.diagnostics import DiagnosticStatus
 from time_manager.diagnostics import run_diagnostics as _run_diagnostics
 from time_manager.settings import IDLE_MINUTES_RANGE, coerce_weekdays
 from time_manager.startup import disable as _startup_disable
@@ -11,6 +13,10 @@ from time_manager.startup import enable as _startup_enable
 from time_manager.startup import is_enabled as _startup_is_enabled
 
 from ._shared import WebApiBase
+
+_log = logging.getLogger(__name__)
+_STATUS_LABELS = {DiagnosticStatus.OK: "정상", DiagnosticStatus.WARNING: "주의", DiagnosticStatus.ERROR: "문제"}
+_CHECK_LABELS = {"data_dir": "데이터 폴더", "database": "활동 기록", "rules": "분류 규칙", "settings": "설정", "log": "로그"}
 
 
 class SettingsMixin(WebApiBase):
@@ -153,7 +159,8 @@ class SettingsMixin(WebApiBase):
             else:
                 _startup_disable()
         except Exception as exc:
-            return {**self.get_settings(), "error": f"자동 시작 설정 실패: {exc}"}
+            _log.warning("autostart change failed: %s", exc)
+            return {**self.get_settings(), "error": "Windows 시작 시 자동 실행을 바꾸지 못했어요. 잠시 후 다시 시도하세요."}
         return self.get_settings()
 
     def toggle_auto_backup(self, enabled: bool) -> dict[str, Any]:
@@ -180,7 +187,8 @@ class SettingsMixin(WebApiBase):
             shutil.copy2(log_path, dest)
             return {"message": f"로그를 저장했습니다: {dest.name}"}
         except OSError as exc:
-            return {"message": f"로그 내보내기 실패: {exc}"}
+            _log.warning("log export failed: %s", exc)
+            return {"message": "로그를 저장하지 못했어요. 바탕 화면에 쓸 수 있는지 확인하세요."}
 
     def check_update(self) -> dict[str, Any]:
         from time_manager.updater import check_for_update
@@ -205,6 +213,6 @@ class SettingsMixin(WebApiBase):
         )
         lines = []
         for result in results:
-            lines.append(f"[{result.status.value.upper()}] {result.name}: {result.message}")
+            lines.append(f"{_STATUS_LABELS[result.status]} · {_CHECK_LABELS.get(result.name, result.name)}: {result.message}")
             lines.append(f"    {result.path}")
         return {**self.get_settings(), "diagnosticResults": "\n".join(lines) if lines else "문제가 없습니다."}

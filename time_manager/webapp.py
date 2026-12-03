@@ -12,6 +12,7 @@ from time_manager.single_instance import WINDOW_TITLE, Instance
 from time_manager.storage import ActivityStore
 from time_manager.tracker import ActivityTracker
 from time_manager.tray import TrayController
+from time_manager.window_size import fit, work_area
 from time_manager.webapi import WebApi
 
 logger = logging.getLogger(__name__)
@@ -37,14 +38,17 @@ def run_webview(
     api = WebApi(store=store, tracker=tracker, settings_store=settings_store, rules_path=rules_path)
     storage_path = settings_store.path.parent / "webview-profile"
     storage_path.mkdir(parents=True, exist_ok=True)
+    screen = work_area()
+    (width, height), min_size = fit(screen)
+    logger.info("window %dx%d (min %dx%d) for a work area of %s", width, height, *min_size, screen)
     window = webview.create_window(
         WINDOW_TITLE,
         url=index_path.as_uri(),
         js_api=api,
-        width=1040,
-        height=700,
+        width=width,
+        height=height,
         resizable=True,
-        min_size=(760, 560),  # 이보다 작으면 화면 배치가 내용을 담지 못함
+        min_size=min_size,  # 화면이 작으면 함께 줄임 (window_size.py)
         background_color="#F6F5F0",
         hidden=start_hidden,
     )

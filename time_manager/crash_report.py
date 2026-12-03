@@ -64,7 +64,7 @@ def _notify_user(copied: bool) -> None:
         + "잠시 후 열리는 문제 신고 페이지에 붙여넣어 알려주시면 큰 도움이 됩니다."
     )
     try:
-        ctypes.windll.user32.MessageBoxW(None, message, "Time Manager 오류", 0x30)
+        ctypes.windll.user32.MessageBoxW(None, message, "시간 관리 매니저 오류", 0x30)
     except Exception as exc:
         _log.warning("Failed to show crash message box: %s", exc)
 

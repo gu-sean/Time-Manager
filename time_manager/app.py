@@ -4,7 +4,8 @@ import threading
 from pathlib import Path
 
 from time_manager import single_instance, startup
-from time_manager.paths import ensure_writable_rules, is_frozen, user_data_dir
+from time_manager.notifications import register_app_identity
+from time_manager.paths import bundled_root, ensure_writable_rules, is_frozen, user_data_dir
 from time_manager.rules import RuleClassifier
 from time_manager.settings import SettingsStore
 from time_manager.storage import ActivityStore
@@ -56,6 +57,7 @@ def _bootstrap(project_root: Path):
     )
     if hasattr(tracker.notifier, "set_enabled"):
         tracker.notifier.set_enabled(settings.notifications_enabled)
+    register_app_identity(bundled_root(project_root) / "assets" / "tray.png", data_dir)
     return rules_path, settings_store, settings, store, tracker
 
 

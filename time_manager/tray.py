@@ -120,7 +120,7 @@ class TrayController:
 
         paused = lambda _: self.tracker.is_running and self.tracker.is_paused  # noqa: E731
         menu = pystray.Menu(
-            pystray.MenuItem("Time Manager 열기", lambda: self.show_window(), default=True),
+            pystray.MenuItem("시간 관리 매니저 열기", lambda: self.show_window(), default=True),
             pystray.MenuItem("기록 다시 시작", lambda: self.resume(), visible=paused),
             pystray.MenuItem(
                 "기록 일시정지",
@@ -134,7 +134,7 @@ class TrayController:
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("종료", lambda: self.quit()),
         )
-        icon = pystray.Icon("TimeManager", Image.open(self.icon_path), "Time Manager", menu)
+        icon = pystray.Icon("TimeManager", Image.open(self.icon_path), "시간 관리 매니저", menu)
         self._watch_session_end(icon)
         return icon
 
@@ -191,6 +191,6 @@ class TrayController:
     def _show_first_hint(self) -> None:
         try:
             if self._icon is not None and self._take_first_hint():
-                self._icon.notify(HINT_MESSAGE, "Time Manager")
+                self._icon.notify(HINT_MESSAGE, "시간 관리 매니저")
         except Exception:
             _log.exception("could not show the tray hint")

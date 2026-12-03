@@ -5,7 +5,7 @@
 ; AppVersion 은 time_manager/__version__ 과 일치시킬 것
 
 #define AppName "Time Manager"
-#define AppVersion "1.3.0"
+#define AppVersion "1.3.1"
 #define AppExe "TimeManager.exe"
 
 [Setup]
@@ -39,6 +39,10 @@ Name: "startup"; Description: "Windows 시작 시 자동 실행 / Run at Windows
 
 [Files]
 Source: "..\dist\TimeManager.exe"; DestDir: "{app}"; Flags: ignoreversion
+
+[Registry]
+; 앱이 알림 아이콘을 위해 등록한 정보 (time_manager/notifications.py) → 제거할 때 지움
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\TimeManager.App"; Flags: uninsdeletekey dontcreatekey
 
 [Icons]
 Name: "{group}\Time Manager"; Filename: "{app}\{#AppExe}"

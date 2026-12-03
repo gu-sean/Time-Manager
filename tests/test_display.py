@@ -14,7 +14,7 @@ from time_manager.webapi import WebApi
         ("http://example.com/", "example.com"),
         ("https://docs.python.org/3/library/", "docs.python.org/3/library"),
         ("main.py - project", "main.py - project"),
-        ("Code.exe", "Code.exe"),
+        ("Code.exe", "Code"),  # 실행 파일 이름은 ".exe" 없이
         ("https://", "https://"),
         ("http://[bad", "http://[bad"),
     ],
@@ -46,8 +46,8 @@ def _record(api: WebApi, app: str, title: str, url: str | None = None) -> None:
     [
         ("chrome.exe", "Funny video", "https://www.youtube.com/watch?v=1", "Funny video", "youtube.com/watch"),
         ("chrome.exe", "", "https://www.youtube.com/watch?v=1", "youtube.com/watch", ""),
-        ("Code.exe", "main.py", None, "main.py", "Code.exe"),
-        ("Code.exe", "", None, "Code.exe", ""),
+        ("Code.exe", "main.py", None, "main.py", "Code"),
+        ("Code.exe", "", None, "Code", ""),
     ],
 )
 def test_inbox_shows_what_then_where(

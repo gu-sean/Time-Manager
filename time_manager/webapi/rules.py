@@ -5,7 +5,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from time_manager.formatting import _format_seconds, _truncate
+from time_manager.formatting import _display_label, _format_seconds, _truncate
 from time_manager.models import Category
 from time_manager.rules import (
     BROWSER_APPS,
@@ -97,7 +97,7 @@ class RulesMixin(WebApiBase):
             {
                 "target": row.label,
                 "timeLabel": _format_seconds(row.seconds),
-                "displayTarget": _truncate(row.label, 60),
+                "displayTarget": _truncate(_display_label(row.label), 60),  # 등록하는 값은 target
             }
             for row in self._unclassified_targets(days, limit)
         ]

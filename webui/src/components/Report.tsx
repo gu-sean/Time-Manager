@@ -223,7 +223,7 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
 
         <div className="tm-card">
           <div className="tm-card-title" style={{ marginBottom: 13 }}>
-            TOP 활동
+            많이 쓴 활동
           </div>
           {data.topActivities.length === 0 && <div className="tm-empty-row">기록된 데이터가 없습니다.</div>}
           {data.topActivities.map((row) => (

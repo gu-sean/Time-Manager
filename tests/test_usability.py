@@ -125,9 +125,9 @@ def test_windows_of_one_app_and_pages_of_one_site_are_grouped(api):
 
     rows = api.get_dashboard()["topApps"]
 
-    assert [(row["label"], row["time"]) for row in rows] == [("Code.exe", "40분"), ("github.com", "3분")]
-    assert api.get_report()["topActivities"][0]["name"] == "Code.exe"
-    assert "Code.exe" in api.get_review()["highlights"][2]["value"]
+    assert [(row["label"], row["time"]) for row in rows] == [("Code", "40분"), ("github.com", "3분")]
+    assert api.get_report()["topActivities"][0]["name"] == "Code"
+    assert "Code" in api.get_review()["highlights"][2]["value"]
 
 
 def test_the_dashboard_shows_the_daily_goal(api):

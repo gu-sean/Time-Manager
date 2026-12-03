@@ -130,9 +130,11 @@ def test_unusable_model_list_is_an_error(server: str, path: str) -> None:
         ai.list_models(service_id="custom", base_url=f"{server}/{path}", api_key="")
 
 
-def test_server_explanation_is_shown_without_the_key(server: str) -> None:
-    with pytest.raises(ai.AIError) as error:
+def test_server_explanation_goes_to_the_log_not_the_screen(server: str, caplog) -> None:
+    """일반 사용자에게 서버 원문(영어)은 도움이 안 됨 → 화면은 한국어 안내, 원문은 로그에만 (키는 가림)."""
+    with caplog.at_level("WARNING", logger="time_manager.ai"), pytest.raises(ai.AIError) as error:
         _call(f"{server}/badmodel", "sk-echoed-secret")
 
-    assert "does not support chat" in str(error.value)
-    assert "sk-echoed-secret" not in str(error.value)
+    assert "does not support chat" not in str(error.value)
+    assert "does not support chat" in caplog.text
+    assert "sk-echoed-secret" not in str(error.value) + caplog.text

@@ -204,7 +204,7 @@ def test_extreme_report_ranges_answer(api: WebApi, start: object, end: object) -
         ("main.py", "main.py"),
         ("What is a/b testing? - Notes", "What is a/b testing? - Notes"),
         ("보고서/최종?", "보고서/최종?"),
-        ("Code.exe", "Code.exe"),
+        ("Code.exe", "Code"),  # 실행 파일 이름은 ".exe" 없이
     ],
 )
 def test_addresses_without_a_scheme_hide_the_query(stored: str, shown: str) -> None:

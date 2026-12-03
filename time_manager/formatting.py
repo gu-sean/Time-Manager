@@ -7,6 +7,10 @@ from urllib.parse import urlsplit
 _BARE_ADDRESS = re.compile(r"^(?:(?:[\w-]+\.)+[^\W\d_]{2,}|(?:\d{1,3}\.){3}\d{1,3})(?::\d+)?[/?#]\S*$")
 
 
+# 경로 없는 실행 파일 이름 (예: Code.exe, KakaoTalk.exe)
+_EXECUTABLE = re.compile(r"^[^\\/:*?\"<>|\s][^\\/:*?\"<>|]*\.exe$", re.IGNORECASE)
+
+
 def _format_seconds(seconds: int) -> str:
     minutes, remainder = divmod(max(0, seconds), 60)
     hours, minutes = divmod(minutes, 60)
@@ -18,10 +22,14 @@ def _format_seconds(seconds: int) -> str:
 
 
 def _display_label(label: str) -> str:
-    """사람이 읽는 형태의 웹 주소: 스킴, "www.", 쿼리, 프래그먼트 제거.
+    """화면에 보이는 이름.
 
-    - 그 외(창 제목, 앱 이름)는 그대로 반환
+    - 웹 주소: 스킴, "www.", 쿼리, 프래그먼트 제거
+    - 앱 실행 파일: ".exe" 제거 (Code.exe → Code). 규칙과 분류에는 원래 이름을 씀
+    - 그 외(창 제목)는 그대로
     """
+    if _EXECUTABLE.match(label):
+        return label[:-4]
     if label.lower().startswith(("http://", "https://")):
         address = label
     elif _BARE_ADDRESS.match(label):  # 브라우저 주소창은 "https://" 를 숨김

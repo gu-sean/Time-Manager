@@ -165,7 +165,8 @@ class BackupMixin(WebApiBase):
         except ValueError as exc:
             return {"message": f"백업을 복원하지 못했습니다. {exc}"}
         except OSError as exc:
-            return {"message": f"백업을 복원하지 못했습니다. 파일을 쓸 수 없습니다 ({exc.strerror or exc})."}
+            _log.warning("restore failed: %s", exc)
+            return {"message": "백업을 복원하지 못했어요. 데이터 폴더에 쓸 수 있는지, 디스크 공간이 남았는지 확인하세요."}
         self.store.ensure_schema()
         self.settings = self.settings_store.load()
         notice = self._keep_ai_settings_after_restore(previous)

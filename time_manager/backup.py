@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from datetime import date, datetime
 from pathlib import Path
@@ -133,7 +134,8 @@ class BackupManager:
             finally:
                 source.close()
         except sqlite3.Error as exc:
-            raise ValueError(f"활동 기록을 되돌리지 못했습니다 ({exc}).") from exc
+            logging.getLogger(__name__).warning("restoring the database failed: %s", exc)
+            raise ValueError("활동 기록을 되돌리지 못했어요. 앱을 다시 실행한 뒤 시도하세요.") from exc
 
     def safety_backup(self, label: str, keep: int = 3) -> Path:
         """기록을 한꺼번에 바꾸기 전 상태. 종류별 최근 ``keep`` 개 유지."""

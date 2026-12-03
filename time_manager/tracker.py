@@ -168,7 +168,7 @@ class ActivityTracker:
         if self._failures_in_a_row < _FAILURES_TO_REPORT or self.is_paused:
             return ""
         return (
-            f"활동을 기록하지 못하고 있어요 ({self._last_failure}). 디스크 공간과 데이터 폴더 권한을 확인하세요. "
+            "활동을 기록하지 못하고 있어요. 디스크 공간과 데이터 폴더 권한을 확인하세요. "
             "계속 다시 시도합니다."
         )
 
