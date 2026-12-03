@@ -428,12 +428,31 @@ def test_only_the_packaged_app_changes_the_shutdown_order(tmp_path, monkeypatch,
     assert calls == (["order", "run"] if frozen else ["run"])
 
 
-def test_the_installer_looks_for_the_same_mutex_as_the_app():
+def test_the_installer_closes_the_app_itself_and_the_uninstaller_asks():
+    """설치: 켜진 앱을 알아서 닫음 (앱은 닫히며 암호화). 제거: 같은 표시로 켜져 있는지 확인하고 안내."""
     from pathlib import Path
 
     script = (Path(__file__).resolve().parents[1] / "installer" / "TimeManager.iss").read_text(encoding="utf-8-sig")
-    assert f"AppMutex={single_instance.INSTALLER_MUTEX}\n" in script
-    assert 'Parameters: "--tray"; Tasks: startup' in script
+    assert "AppMutex=" not in script  # "실행 중" 안내로 설치가 멈추지 않게
+    assert "CloseApplications=force" in script and "RestartApplications=no" in script
+    assert f"CheckForMutexes('{single_instance.INSTALLER_MUTEX}')" in script
+
+
+def test_autostart_has_one_switch_and_leaves_with_the_app():
+    """자동 실행은 앱 설정(Run 키) 한 곳에서만: 설치 프로그램의 바로 가기는 스위치를 꺼도 남고 업데이트마다 다시 켜졌음."""
+    from pathlib import Path
+
+    from time_manager import startup
+    from time_manager.paths import APP_NAME
+
+    script = (Path(__file__).resolve().parents[1] / "installer" / "TimeManager.iss").read_text(encoding="utf-8-sig")
+    run_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
+    assert 'Name: "startup"' not in script and "{userstartup}\Time Manager\"; Filename" not in script
+    # 예전 바로 가기는 앱의 자동 실행으로 옮김: 앱이 만드는 값과 같은 이름·형식 ("<exe>" --tray)
+    assert f"RegWriteStringValue(HKEY_CURRENT_USER, '{run_key}', '{APP_NAME}'," in script
+    assert f"'\"' + ExpandConstant('{{app}}\{{#AppExe}}') + '\" {startup.TRAY_ARGUMENT}');" in script
+    # 제거할 때 자동 실행도 지움 (만들지는 않음)
+    assert f'Subkey: "{run_key}"; ValueType: none; ValueName: "{APP_NAME}"; Flags: uninsdeletevalue' in script
 
 
 def test_the_icon_files_have_every_size_and_the_tray_image_is_packaged():

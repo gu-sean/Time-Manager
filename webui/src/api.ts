@@ -429,7 +429,7 @@ function updateMockService(service: string, changes: Partial<AIService>): void {
 }
 
 let mockSettings: SettingsData = {
-  appVersion: '1.3.3',
+  appVersion: '1.3.4',
   dailyGoalMinutes: 180,
   weeklyGoalMinutes: 900,
   unproductiveLimitMinutes: 120,

@@ -62,7 +62,7 @@ function TopApps({ rows }: { rows: DashboardData['topApps'] }) {
         return (
           <div className="tm-top-app-row" key={row.rank}>
             <span className="tm-top-app-rank">{row.rank}</span>
-            <span className="tm-top-app-icon" style={{ color }}>
+            <span className="tm-top-app-icon" style={{ color: `color-mix(in srgb, ${color} 55%, var(--tm-ink))` }}>
               {initial}
             </span>
             <div className="tm-top-app-text">

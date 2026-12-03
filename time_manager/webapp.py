@@ -7,6 +7,7 @@ from typing import Callable
 import webview
 
 from time_manager.navigation_guard import guard as guard_navigation
+from time_manager.webview2 import ensure_available as webview2_available
 from time_manager.paths import bundled_root
 from time_manager.settings import SettingsStore
 from time_manager.single_instance import WINDOW_TITLE, Instance
@@ -30,6 +31,9 @@ def run_webview(
     instance: Instance | None = None,
     start_hidden: bool = False,
 ) -> None:
+    # WebView2 가 없으면 빈 창 대신 안내 (webview2.py). 기록은 이미 시작됐으므로 끝내면 암호화됨
+    if not webview2_available():
+        return
     index_path = bundled_root(project_root) / "webui" / "dist" / "index.html"
     if not index_path.exists():
         raise FileNotFoundError(

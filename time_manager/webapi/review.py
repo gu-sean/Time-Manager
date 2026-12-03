@@ -33,9 +33,9 @@ class ReviewMixin(WebApiBase):
         flow = self.store.day_flow(selected_day)
 
         highlights = [
-            self._review_highlight("생산", "#EAF1EC", "#6F9A7C", "가장 많이 쓴 생산 활동", review.strongest_productive, "#128C6E"),
-            self._review_highlight("주의", "#F8EDE3", "#CB8056", "가장 큰 방해 요소", review.largest_distraction, "#D58528"),
-            self._review_highlight("정리", "#EBF0F4", "#7E97AC", "정리가 필요한 중립 활동", review.unresolved_candidate, "#7A82D6",
+            self._review_highlight("생산", "var(--tm-pill-productive-bg)", "var(--tm-pill-productive-fg)", "가장 많이 쓴 생산 활동", review.strongest_productive, "#128C6E"),
+            self._review_highlight("주의", "var(--tm-pill-unproductive-bg)", "var(--tm-pill-unproductive-fg)", "가장 큰 방해 요소", review.largest_distraction, "#D58528"),
+            self._review_highlight("정리", "var(--tm-pill-neutral-bg)", "var(--tm-pill-neutral-fg)", "정리가 필요한 중립 활동", review.unresolved_candidate, "#7A82D6",
                                    empty_value="정리할 항목 없음"),
         ]
 

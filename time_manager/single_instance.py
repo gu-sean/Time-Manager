@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable
 
 WINDOW_TITLE = "시간 관리 매니저"
-# installer/TimeManager.iss 의 AppMutex 와 같아야 함: 실행 중이면 설치·제거 전에 종료를 안내
+# installer/TimeManager.iss 의 InitializeUninstall 과 같아야 함: 실행 중이면 제거 전에 종료를 안내 (설치는 알아서 닫음)
 INSTALLER_MUTEX = "TimeManagerAppRunning"
 _ERROR_ACCESS_DENIED = 5
 _ERROR_ALREADY_EXISTS = 183
@@ -110,9 +110,9 @@ def acquire(data_dir: Path) -> Instance | None:
 
 
 def announce_to_installer() -> int | None:
-    """설치 프로그램이 확인하는 표시를 만듦. 프로세스가 끝날 때까지 유지.
+    """제거 프로그램이 확인하는 표시를 만듦. 프로세스가 끝날 때까지 유지.
 
-    - 설치 프로그램은 트레이에 숨은 앱을 스스로 닫지 못함
+    - 설치는 앱을 알아서 닫지만 (Restart Manager), 제거는 그러지 못해 종료를 안내함
     """
     if not sys.platform.startswith("win"):
         return None

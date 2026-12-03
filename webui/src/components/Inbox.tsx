@@ -8,9 +8,9 @@ const PAGE_SIZE = 20;
 const INBOX_COLUMNS = '96px 78px minmax(0, 1fr) 72px';
 
 const CATEGORY_COLORS: Record<string, [string, string]> = {
-  productive: ['#EAF1EC', '#6F9A7C'],
-  unproductive: ['#F8EDE3', '#CB8056'],
-  neutral: ['#EBF0F4', '#7E97AC'],
+  productive: ['var(--tm-pill-productive-bg)', 'var(--tm-pill-productive-fg)'],
+  unproductive: ['var(--tm-pill-unproductive-bg)', 'var(--tm-pill-unproductive-fg)'],
+  neutral: ['var(--tm-pill-neutral-bg)', 'var(--tm-pill-neutral-fg)'],
 };
 
 const CATEGORY_OPTIONS = [

@@ -5,7 +5,7 @@
 ; AppVersion 은 time_manager/__version__ 과 일치시킬 것
 
 #define AppName "Time Manager"
-#define AppVersion "1.3.3"
+#define AppVersion "1.3.4"
 #define AppExe "TimeManager.exe"
 
 [Setup]
@@ -24,9 +24,13 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
-; 창을 닫아도 트레이에서 실행 중일 수 있음 → 설치·제거 전에 종료하라고 안내
-; - time_manager/single_instance.py 의 INSTALLER_MUTEX 와 같아야 함
-AppMutex=TimeManagerAppRunning
+; 앱이 켜져 있으면 설치 프로그램이 알아서 닫음 (Windows Restart Manager)
+; - 앱은 닫으라는 요청을 받으면 기록을 암호화한 뒤 끝남 (tray.py 의 _end_session, 폴더 빌드부터 확인)
+; - 예전처럼 "실행 중" 안내로 멈추지 않음: 숨은 트레이 아이콘을 찾아 종료하지 않아도 됨
+; - 앱이 응답하지 않을 때만 강제로 끝냄 (force). 기록은 평문 파일로 남아 다음 실행 때 그대로 사용
+CloseApplications=force
+; 앱은 Restart Manager 로 다시 시작하지 않고 완료 화면의 "실행" 으로 엶 (다시 시작한다는 문구도 빠짐)
+RestartApplications=no
 ; 사용자 데이터(%APPDATA%\TimeManager)는 제거할 때 의도적으로 남김
 ; 언어는 Windows 표시 언어로 고름 → 한국어·영어 Windows 에서는 언어 선택 창을 띄우지 않음
 ; - 앱의 업데이트 버튼으로 실행되면 이 창이 다른 창 뒤에 열려 사용자가 찾지 못했음
@@ -36,13 +40,25 @@ ShowLanguageDialog=auto
 Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[Messages]
+; "설치 준비" 화면: 기본 문구 대신 쉬운 말로
+korean.ApplicationsFound=시간 관리 매니저가 켜져 있어요. 그대로 다음을 누르면 기록을 안전하게 저장한 뒤 앱을 닫고 설치를 계속해요.
+korean.CloseApplications=앱을 자동으로 닫기(&A)
+korean.DontCloseApplications=닫지 않기(&D)
+korean.ErrorCloseApplications=앱을 자동으로 닫지 못했어요. 트레이 아이콘을 오른쪽 클릭해 "종료"를 누른 뒤 다음을 눌러 주세요.
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "startup"; Description: "Windows 시작 시 자동 실행 / Run at Windows startup"; GroupDescription: "시작 옵션 / Startup:"; Flags: unchecked
+; 자동 실행은 앱의 설정(설정 → 일반 → Windows 시작 시 자동 실행) 한 곳에서만 관리 (time_manager/startup.py)
+; - v1.3.3 까지는 여기서 시작프로그램 바로 가기도 만들었음 → 앱의 스위치를 꺼도 계속 자동 실행되고, 업데이트마다 다시 켜졌음
 
 [InstallDelete]
 ; 이전 버전의 라이브러리가 섞이지 않게 매번 새로 넣음
 Type: filesandordirs; Name: "{app}\_internal"
+; v1.3.3 까지의 영어 이름 바로 가기 (지금은 "시간 관리 매니저")
+Type: files; Name: "{group}\Time Manager.lnk"
+Type: files; Name: "{autodesktop}\Time Manager.lnk"
+Type: files; Name: "{group}\{cm:UninstallProgram,Time Manager}.lnk"
 
 [Files]
 ; 폴더 빌드 (TimeManager.exe + _internal\): v1.3.2 까지는 파일 하나짜리 exe
@@ -51,18 +67,19 @@ Source: "..\dist\TimeManager\*"; DestDir: "{app}"; Flags: ignoreversion recurses
 [Registry]
 ; 앱이 알림 아이콘을 위해 등록한 정보 (time_manager/notifications.py) → 제거할 때 지움
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\TimeManager.App"; Flags: uninsdeletekey dontcreatekey
+; 앱이 켠 자동 실행 (time_manager/startup.py 의 Run 키 값 "TimeManager") → 제거할 때 지움 (만들지는 않음)
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "TimeManager"; Flags: uninsdeletevalue
 
 [Icons]
-Name: "{group}\Time Manager"; Filename: "{app}\{#AppExe}"
-Name: "{group}\{cm:UninstallProgram,Time Manager}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Time Manager"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
-; 자동 실행은 창 없이 트레이에서 시작
-Name: "{userstartup}\Time Manager"; Filename: "{app}\{#AppExe}"; Parameters: "--tray"; Tasks: startup
+; 화면의 앱 이름과 같게: Windows 검색에서 "시간" 으로도 찾음
+Name: "{group}\시간 관리 매니저"; Filename: "{app}\{#AppExe}"
+Name: "{group}\{cm:UninstallProgram,시간 관리 매니저}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\시간 관리 매니저"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
 ; 탐색기를 거쳐 실행: 새 앱은 설치 프로그램이 아니라 바탕 화면의 환경을 받음
 ; - v1.1.0 의 업데이트 버튼은 이전 exe 의 임시 폴더 정보를 설치 프로그램에 넘김 → 직접 실행하면 시작 실패
-Filename: "{win}\explorer.exe"; Parameters: """{app}\{#AppExe}"""; Description: "{cm:LaunchProgram,Time Manager}"; Flags: nowait postinstall skipifsilent
+Filename: "{win}\explorer.exe"; Parameters: """{app}\{#AppExe}"""; Description: "{cm:LaunchProgram,시간 관리 매니저}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 // 설치 창을 처음 보일 때 맨 앞으로
@@ -89,4 +106,43 @@ end;
 procedure InitializeWizard;
 begin
   WizardForm.OnShow := @BringWizardToFront;
+end;
+
+// v1.3.3 까지의 시작프로그램 바로 가기 → 앱이 관리하는 자동 실행(Run 키)으로 옮김
+// - 사용자가 켜 둔 자동 실행은 그대로 유지, 앱 설정의 스위치와 실제 동작이 같아짐
+// - 값의 형식은 time_manager/startup.py 의 _launch_command 와 같아야 함
+var
+  HadStartupShortcut: Boolean;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Shortcut: String;
+begin
+  Shortcut := ExpandConstant('{userstartup}\Time Manager.lnk');
+  if CurStep = ssInstall then
+  begin
+    HadStartupShortcut := FileExists(Shortcut);
+    if HadStartupShortcut then
+      DeleteFile(Shortcut);
+  end
+  else if (CurStep = ssPostInstall) and HadStartupShortcut then
+    RegWriteStringValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'TimeManager',
+      '"' + ExpandConstant('{app}\{#AppExe}') + '" --tray');
+end;
+
+// 제거는 앱을 알아서 닫지 못함 → 켜져 있으면 쉬운 말로 안내
+// - 'TimeManagerAppRunning' 은 time_manager/single_instance.py 의 INSTALLER_MUTEX 와 같아야 함
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  while CheckForMutexes('TimeManagerAppRunning') do
+  begin
+    if MsgBox('시간 관리 매니저가 켜져 있어요.' + #13#10#13#10 +
+              '작업 표시줄 오른쪽의 트레이 아이콘을 오른쪽 클릭해 "종료"를 누른 뒤 "확인"을 눌러 주세요.',
+              mbInformation, MB_OKCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
 end;

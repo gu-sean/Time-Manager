@@ -27,7 +27,7 @@ export default function FocusTimer({ summary, viewingToday = true }: { summary?:
     <div className="tm-card tm-timer-card">
       <div className="tm-timer-head">
         <div className="tm-card-title">집중 타이머</div>
-        <span className="tm-timer-phase" style={{ color }}>
+        <span className="tm-timer-phase" style={{ color: `color-mix(in srgb, ${color} 50%, var(--tm-ink))` }}>
           {phase === 'focus' ? '집중' : '휴식'}
         </span>
       </div>

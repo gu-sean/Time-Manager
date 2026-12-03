@@ -357,14 +357,14 @@ function AiSettingsCard({
           />
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: active ? '#6F9A7C' : 'var(--tm-danger)' }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: active ? 'var(--tm-ok)' : 'var(--tm-danger)' }}>
               {active ? '사용 중' : '아직 적용되지 않았어요'}
             </span>
             <button className="tm-btn-small tm-btn-ghost" type="button" onClick={test} disabled={!active || testing}>
               {testing ? '확인 중…' : '연결 테스트'}
             </button>
             {testResult && (
-              <span style={{ fontSize: 11.5, color: testResult.ok ? '#6F9A7C' : 'var(--tm-danger)' }}>{testResult.message}</span>
+              <span style={{ fontSize: 11.5, color: testResult.ok ? 'var(--tm-ok)' : 'var(--tm-danger)' }}>{testResult.message}</span>
             )}
           </div>
         </>

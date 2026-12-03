@@ -3,7 +3,7 @@
   --tm-ink-2: #4a453c;
   --tm-ink-3: #6e6759;
   --tm-ink-4: #6f685c;
-  --tm-muted: #766f63;
+  --tm-muted: #6b6459;
   --tm-ok: #46704f;
   --tm-danger: #a4512c;
   --tm-gold: #80621a;
@@ -12,6 +12,17 @@
   --tm-ring-track: #eeeae1;
   /* 차트의 생산 분류 색 */
   --tm-productive: #128c6e;
+  /* 분류 표시(알약)·꼬리표: 작은 글자도 읽기 쉽게 (WCAG AA 4.5:1 이상) */
+  --tm-pill-productive-bg: #eaf1ec;
+  --tm-pill-productive-fg: #3d6b4b;
+  --tm-pill-unproductive-bg: #f8ede3;
+  --tm-pill-unproductive-fg: #9a4a1f;
+  --tm-pill-neutral-bg: #ebf0f4;
+  --tm-pill-neutral-fg: #46617a;
+  --tm-pill-excluded-bg: #f0eae2;
+  --tm-pill-excluded-fg: #76583d;
+  --tm-pill-focus-bg: #f2e9f5;
+  --tm-pill-focus-fg: #6b4680;
   width: 100%;
   height: 100vh;
   background: #f6f5f0;
@@ -92,7 +103,7 @@
 
 .tm-nav-item.active {
   background: #ba6a4920;
-  color: #ba6a49;
+  color: #924a2c;
 }
 
 .tm-focus-summary-card {
@@ -188,7 +199,7 @@
   grid-template-columns: 9px 1fr auto;
   align-items: center;
   gap: 7px;
-  color: #7a7468;
+  color: var(--tm-ink-3);
   font-size: 11px;
   font-weight: 700;
 }
@@ -622,8 +633,8 @@
 }
 
 .tm-weekday-chip.on {
-  border-color: var(--tm-productive);
-  background: var(--tm-productive);
+  border-color: #0e7a5f;
+  background: #0e7a5f; /* 흰 글자와 5:1 */
   color: #fff;
 }
 
@@ -781,7 +792,7 @@
   gap: 5px;
   font-size: 11px;
   font-weight: 600;
-  color: #7a7468;
+  color: var(--tm-ink-3);
 }
 
 .tm-flow-legend-dot {
@@ -1116,7 +1127,7 @@
 .tm-timer-preset.active {
   background: rgba(127, 169, 138, 0.16);
   border-color: #b9d3c2;
-  color: #5d8568;
+  color: #3d6b4b;
 }
 
 .tm-timer-preset:disabled {
@@ -1284,7 +1295,7 @@
 }
 
 .tm-btn-primary {
-  background: #ba6a49;
+  background: #a85a3b; /* 흰 글자와 5:1 */
   color: #fff;
 }
 
@@ -1449,6 +1460,8 @@
   color: #fff;
   font-size: 12px;
   font-weight: 800;
+  /* 밝은 색 막대 위에서도 읽히게 */
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.45);
 }
 
 .tm-composition-legend {
@@ -1604,7 +1617,7 @@
 .tm-review-stat-note {
   font-size: 12px;
   font-weight: 600;
-  color: #7a7468;
+  color: var(--tm-ink-3);
 }
 
 /* ---- 규칙 ---- */
@@ -1759,7 +1772,7 @@
 
 .tm-period-chip.active {
   color: #fff;
-  background: #ba6a49;
+  background: #a85a3b;
 }
 
 .tm-report-summary-row {
@@ -2334,6 +2347,16 @@
 
 /* ---- 다크 모드 ---- */
 .tm-shell.dark {
+  --tm-pill-productive-bg: rgba(255, 255, 255, 0.08);
+  --tm-pill-productive-fg: #9fd3ae;
+  --tm-pill-unproductive-bg: rgba(255, 255, 255, 0.08);
+  --tm-pill-unproductive-fg: #f2b08a;
+  --tm-pill-neutral-bg: rgba(255, 255, 255, 0.08);
+  --tm-pill-neutral-fg: #a9c4da;
+  --tm-pill-excluded-bg: rgba(255, 255, 255, 0.08);
+  --tm-pill-excluded-fg: #d9bf9f;
+  --tm-pill-focus-bg: rgba(255, 255, 255, 0.08);
+  --tm-pill-focus-fg: #d4b2e3;
   --tm-ink: #f0eadc;
   --tm-ink-2: #e0dacb;
   --tm-ink-3: #c2bbac;
@@ -2958,9 +2981,4 @@
   .tm-report-period-row {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* 다크 모드: 회고 카드의 작은 꼬리표가 흰 알약처럼 튀지 않게 (색은 화면에서 정한 글자색 유지) */
-.tm-shell.dark .tm-review-tag {
-  background: rgba(255, 255, 255, 0.08) !important;
 }

@@ -17,10 +17,10 @@ const TYPE_OPTIONS = ['도메인', '앱 이름', '창 제목 키워드'];
 const CATEGORY_OPTIONS = ['생산적', '비생산적', '중립', '기록 제외'];
 
 const CATEGORY_COLORS: Record<string, [string, string]> = {
-  생산적: ['#EAF1EC', '#6F9A7C'],
-  비생산적: ['#F8EDE3', '#CB8056'],
-  중립: ['#EBF0F4', '#7E97AC'],
-  '기록 제외': ['#F0EAE2', '#A98A6F'],
+  생산적: ['var(--tm-pill-productive-bg)', 'var(--tm-pill-productive-fg)'],
+  비생산적: ['var(--tm-pill-unproductive-bg)', 'var(--tm-pill-unproductive-fg)'],
+  중립: ['var(--tm-pill-neutral-bg)', 'var(--tm-pill-neutral-fg)'],
+  '기록 제외': ['var(--tm-pill-excluded-bg)', 'var(--tm-pill-excluded-fg)'],
 };
 
 interface RulesProps {
