@@ -201,6 +201,10 @@ Time-Manager/
 └── version_info.txt           # exe 버전 정보
 ```
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
 ## 라이선스
 
 [MIT 라이선스](LICENSE)로 공개합니다. 누구나 자유롭게 쓰고 고치고 배포할 수 있으며, 저작권 표시와 라이선스 문구만 함께 남기면 됩니다.

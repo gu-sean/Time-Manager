@@ -2,6 +2,10 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
+## About the project
+
+Time Manager (시간 관리 매니저) is a Windows desktop app that automatically records which apps and websites the user spends time on, classifies them as productive, unproductive or neutral, and shows daily and weekly reports. Records are stored and analyzed on the user's PC. The app is distributed as an Inno Setup installer on [GitHub Releases](https://github.com/gu-sean/Time-Manager/releases) and includes an uninstaller.
+
 ## What is signed
 
 Only files built from this repository by the [GitHub Actions workflow](.github/workflows/build.yml) are signed:
@@ -17,7 +21,8 @@ Builds run on GitHub-hosted runners from a tagged commit (`v*`). The tag must ma
 
 | Role | Members |
 |---|---|
-| Committers and reviewers | [gu-sean](https://github.com/gu-sean) |
+| Authors | [gu-sean](https://github.com/gu-sean) |
+| Reviewers | [gu-sean](https://github.com/gu-sean) |
 | Approvers | [gu-sean](https://github.com/gu-sean) |
 
 Every signing request is approved manually by an approver. All team members use multi-factor authentication for GitHub and SignPath.
