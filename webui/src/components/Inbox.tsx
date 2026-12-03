@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { previewDeleteTarget } from '../api';
 import type { DeletePreview, InboxData, ManualEntry } from '../types';
+import Icon from './Icon';
 
 const PAGE_SIZE = 20;
 // 고정 열은 좁게: 남는 폭은 활동 이름에 배정
@@ -184,7 +185,7 @@ export default function Inbox({
           </div>
           <div className="tm-search-bar">
             <div className="tm-search-input-wrap">
-              <span aria-hidden="true">🔍</span>
+              <Icon name="search" size={15} className="tm-search-icon" />
               <input
                 className="tm-search-input"
                 placeholder="활동 검색"
@@ -227,7 +228,7 @@ export default function Inbox({
           <span>활동</span>
           <span>사용 시간</span>
         </div>
-        {data.records.length === 0 && <div className="tm-empty-row">기록된 데이터가 없습니다.</div>}
+        {data.records.length === 0 && <div className="tm-empty-row">아직 기록이 없어요.</div>}
         {pageRecords.map((row) => (
           <Fragment key={row.id}>
           <div
@@ -354,9 +355,8 @@ export default function Inbox({
           </button>
         </div>
         <div className="tm-note" style={{ marginTop: 11 }}>
-          기록을 누르면 바로 아래에서 분류를 바꾸거나 삭제할 수 있어요. 바꾼 분류는 그 기록에만 적용되고, 내장 분류 추천이
-          학습에 우선 반영해요. 삭제한 기록은 24시간 동안 되돌릴 수 있고, 그 뒤에는 파일에서도 지워져요(백업에는 들어가지
-          않아요).
+          기록을 누르면 바로 아래에서 분류를 바꾸거나 삭제할 수 있어요. 바꾼 분류는 그 기록에만 적용돼요. 삭제한 기록은
+          24시간 안에 &lsquo;최근 삭제 복원&rsquo;으로 되돌릴 수 있고, 그 뒤에는 파일에서도 지워져요.
         </div>
       </div>
     </div>

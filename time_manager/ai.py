@@ -66,7 +66,7 @@ SERVICES: dict[str, Service] = {
         Service(
             "claude", "Claude (Anthropic)", PROTOCOL_ANTHROPIC, "https://api.anthropic.com",
             editable_url=False, key_required=True,
-            help="Anthropic API 키가 필요하며 사용 요금은 본인 계정에 청구됩니다.",
+            help="Anthropic API 키가 필요하며 사용 요금은 본인 계정에 청구돼요.",
             key_placeholder="sk-ant-...",
             suggested_models=(
                 ("claude-opus-5-5", "Claude Opus 5.5 (기본 · 가장 정확)"),
@@ -78,7 +78,7 @@ SERVICES: dict[str, Service] = {
         Service(
             "openai", "GPT (OpenAI)", PROTOCOL_OPENAI, "https://api.openai.com/v1",
             editable_url=False, key_required=True,
-            help="OpenAI API 키가 필요하며 사용 요금은 본인 계정에 청구됩니다. 키를 저장한 뒤 모델 목록을 불러오세요.",
+            help="OpenAI API 키가 필요하며 사용 요금은 본인 계정에 청구돼요. 키를 저장한 뒤 모델 목록을 불러오세요.",
             key_placeholder="sk-...",
         ),
         Service(
@@ -94,7 +94,7 @@ SERVICES: dict[str, Service] = {
         Service(
             "custom", "직접 입력 (OpenAI 호환)", PROTOCOL_OPENAI, "",
             editable_url=True, key_required=False,
-            help="OpenAI 호환 API를 제공하는 다른 서비스나 직접 만든 모델 서버를 연결합니다.",
+            help="OpenAI 호환 API를 제공하는 다른 서비스나 직접 만든 모델 서버를 연결해요.",
         ),
     )
 }
@@ -213,7 +213,7 @@ class AIKeyStore:
             keyring.set_password(KEYRING_SERVICE, account, api_key)
         except Exception as exc:
             _log.warning("AI key save failed: %s", type(exc).__name__)
-            raise AIError("Windows 자격 증명 관리자에 API 키를 저장하지 못했습니다.") from exc
+            raise AIError("Windows 자격 증명 관리자에 API 키를 저장하지 못했어요.") from exc
 
     def delete(self, account: str) -> None:
         try:
@@ -252,13 +252,13 @@ def validate_base_url(value: str) -> str:
         host = (parts.hostname or "").lower()
         parts.port  # 포트 형식이 잘못되면 ValueError 발생
     except ValueError as exc:
-        raise AIError("서버 주소 형식이 올바르지 않습니다.") from exc
+        raise AIError("서버 주소 형식이 올바르지 않아요.") from exc
     if parts.scheme not in {"http", "https"} or not host or any(ch.isspace() for ch in url):
-        raise AIError("서버 주소는 http:// 또는 https://로 시작해야 합니다.")
+        raise AIError("서버 주소는 http:// 또는 https://로 시작해야 해요.")
     if parts.username or parts.password or parts.query or parts.fragment:
-        raise AIError("서버 주소에는 계정 정보나 ?, # 값을 넣을 수 없습니다.")
+        raise AIError("서버 주소에는 계정 정보나 ?, # 값을 넣을 수 없어요.")
     if parts.scheme == "http" and host not in _LOOPBACK_HOSTS:
-        raise AIError("내 PC(localhost)가 아닌 서버는 https 주소만 사용할 수 있습니다.")
+        raise AIError("내 PC(localhost)가 아닌 서버는 https 주소만 사용할 수 있어요.")
     return url
 
 
@@ -328,10 +328,10 @@ def list_models(*, service_id: str, base_url: str, api_key: str) -> list[str]:
         try:
             ids = sorted(str(item["id"]) for item in payload["data"])
         except (KeyError, TypeError) as exc:
-            raise AIError("서버 응답이 OpenAI 호환 형식이 아닙니다.") from exc
+            raise AIError("서버 응답이 OpenAI 호환 형식이 아니에요.") from exc
         ids = chat_models(ids)
     if not ids:
-        raise AIError("사용할 수 있는 모델이 없습니다. 서버에 모델이 설치되어 있는지 확인하세요.")
+        raise AIError("사용할 수 있는 모델이 없어요. 서버에 모델이 설치되어 있는지 확인하세요.")
     return ids[:_MAX_LISTED_MODELS]
 
 
@@ -350,18 +350,18 @@ def _claude_error(exc: Exception) -> AIError:
     import anthropic
 
     if isinstance(exc, anthropic.AuthenticationError):
-        return AIError("API 키가 올바르지 않습니다. 설정에서 키를 다시 확인하세요.")
+        return AIError("API 키가 올바르지 않아요. 설정에서 키를 다시 확인하세요.")
     if isinstance(exc, anthropic.PermissionDeniedError):
-        return AIError("이 API 키로는 선택한 모델을 사용할 수 없습니다.")
+        return AIError("이 API 키로는 선택한 모델을 사용할 수 없어요.")
     if isinstance(exc, anthropic.NotFoundError):
-        return AIError("선택한 모델을 찾을 수 없습니다. 설정에서 다른 모델을 선택하세요.")
+        return AIError("선택한 모델을 찾을 수 없어요. 설정에서 다른 모델을 선택하세요.")
     if isinstance(exc, anthropic.RateLimitError):
-        return AIError("요청 한도를 초과했습니다. 잠시 후 다시 시도하세요.")
+        return AIError("요청 한도를 초과했어요. 잠시 후 다시 시도하세요.")
     if isinstance(exc, anthropic.BadRequestError):
         _log.warning("Claude rejected the request: %s", _short(getattr(exc, "message", str(exc))))
         return AIError("AI 서버가 요청을 받아들이지 않았어요. 다른 모델을 고르거나 잠시 후 다시 시도하세요.")
     if isinstance(exc, anthropic.APIConnectionError):  # 시간 초과 포함
-        return AIError("네트워크 오류로 AI 서버에 연결하지 못했습니다.")
+        return AIError("네트워크 오류로 AI 서버에 연결하지 못했어요.")
     _log.warning("Claude error %s: %s", getattr(exc, "status_code", "?"), type(exc).__name__)
     return AIError("AI 서버에 문제가 생겼어요. 잠시 후 다시 시도하세요.")
 
@@ -389,10 +389,10 @@ def complete_claude(
         raise _claude_error(exc) from exc
 
     if response.stop_reason == "refusal":
-        raise AIError("AI가 이 요청을 처리하지 않았습니다.")
+        raise AIError("AI가 이 요청을 처리하지 않았어요.")
     text = "".join(block.text for block in response.content if getattr(block, "type", "") == "text").strip()
     if not text:
-        raise AIError("AI 응답이 비어 있습니다. 다시 시도하세요.")
+        raise AIError("AI 응답이 비어 있어요. 다시 시도하세요.")
     return text
 
 
@@ -476,7 +476,7 @@ def _openai_request(
             return json.loads(response.read(_MAX_RESPONSE_BYTES))
     except urllib.error.HTTPError as exc:
         if 300 <= exc.code < 400:
-            raise AIError("서버가 다른 주소로 이동을 요청했습니다. 최종 주소를 입력하세요.") from exc
+            raise AIError("서버가 다른 주소로 이동을 요청했어요. 최종 주소를 입력하세요.") from exc
         # 서버의 설명(대개 영어)과 상태 코드는 로그에만: 화면에는 사용자가 할 수 있는 일을 안내
         _log.warning("AI server returned %s: %s", exc.code, _error_detail(exc, api_key) or "(no detail)")
         if exc.code in (401, 403):
@@ -489,9 +489,9 @@ def _openai_request(
             raise AIError("요청 한도를 초과했거나 사용 가능한 크레딧이 없어요. 잠시 후 다시 시도하세요.") from exc
         raise AIError("AI 서버에 문제가 생겼어요. 잠시 후 다시 시도하세요.") from exc
     except (OSError, http.client.HTTPException) as exc:  # URLError, 시간 초과, 연결 끊김
-        raise AIError("모델 서버에 연결하지 못했습니다. 서버가 켜져 있는지 확인하세요.") from exc
+        raise AIError("모델 서버에 연결하지 못했어요. 서버가 켜져 있는지 확인하세요.") from exc
     except ValueError as exc:
-        raise AIError("서버 응답이 OpenAI 호환 형식이 아닙니다.") from exc
+        raise AIError("서버 응답이 OpenAI 호환 형식이 아니에요.") from exc
 
 
 def _error_detail(exc: urllib.error.HTTPError, api_key: str) -> str:
@@ -535,12 +535,12 @@ def complete_openai_compatible(
     try:
         text = payload["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as exc:
-        raise AIError("서버 응답이 OpenAI 호환 형식이 아닙니다.") from exc
+        raise AIError("서버 응답이 OpenAI 호환 형식이 아니에요.") from exc
 
     # 일부 로컬 추론 모델은 사고 과정을 본문에 섞어 보냄
     text = re.sub(r"<think>.*?</think>", "", text if isinstance(text, str) else "", flags=re.DOTALL).strip()
     if not text:
-        raise AIError("AI 응답이 비어 있습니다. 다시 시도하세요.")
+        raise AIError("AI 응답이 비어 있어요. 다시 시도하세요.")
     return text
 
 
@@ -573,7 +573,7 @@ def parse_classifications(text: str, allowed_targets: list[str]) -> list[dict[st
     """모델 출력 검증. 보낸 대상·허용 분류를 벗어난 항목은 버림."""
     data = _extract_json(text, "[", "]")
     if not isinstance(data, list):
-        raise AIError("AI 응답을 해석하지 못했습니다. 다시 시도하세요.")
+        raise AIError("AI 응답을 해석하지 못했어요. 다시 시도하세요.")
     allowed = {target.lower(): target for target in allowed_targets}
     seen: set[str] = set()
     results: list[dict[str, str]] = []

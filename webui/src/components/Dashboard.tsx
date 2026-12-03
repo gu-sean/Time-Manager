@@ -52,7 +52,7 @@ function TopApps({ rows }: { rows: DashboardData['topApps'] }) {
   const visible = expanded ? rows : rows.slice(0, TOP_APPS_DEFAULT);
 
   if (rows.length === 0) {
-    return <div className="tm-empty-row">기록된 데이터가 없습니다.</div>;
+    return <div className="tm-empty-row">아직 기록이 없어요.</div>;
   }
   return (
     <div className="tm-top-apps">
@@ -62,7 +62,7 @@ function TopApps({ rows }: { rows: DashboardData['topApps'] }) {
         return (
           <div className="tm-top-app-row" key={row.rank}>
             <span className="tm-top-app-rank">{row.rank}</span>
-            <span className="tm-top-app-icon" style={{ background: '#F3F1EB', color }}>
+            <span className="tm-top-app-icon" style={{ color }}>
               {initial}
             </span>
             <div className="tm-top-app-text">
@@ -103,7 +103,7 @@ export default function Dashboard({ data }: DashboardProps) {
             {data.tracking
               ? '컴퓨터를 사용하면 잠시 후 여기에 표시돼요.'
               : '왼쪽 아래의 스위치를 켜면 활동 기록이 시작돼요.'}{' '}
-            분류가 대부분 중립이라면 개인화의 직업 프리셋이나 규칙 화면에서 규칙을 추가해보세요.
+            분류가 대부분 중립이라면 설정의 직업 프리셋이나 규칙 화면에서 규칙을 추가해보세요.
           </div>
         </div>
       )}
@@ -126,7 +126,7 @@ export default function Dashboard({ data }: DashboardProps) {
             <div className="tm-card-title">{data.viewingToday ? '오늘은' : '이 날은'} 목표를 쉬는 날</div>
             <span className="tm-goal-value">{data.goal.value.split(' / ')[0]} 생산</span>
           </div>
-          <div className="tm-note">목표 요일은 개인화의 목표 설정에서 바꿀 수 있어요.</div>
+          <div className="tm-note">목표 요일은 설정의 목표 설정에서 바꿀 수 있어요.</div>
         </div>
       ) : (
       <div className="tm-card tm-goal-card">
@@ -162,7 +162,7 @@ export default function Dashboard({ data }: DashboardProps) {
           <div className="tm-donut-body">
             <Donut total={data.donut.total} segments={data.donut.segments} />
             <div className="tm-legend">
-              {data.donut.segments.length === 0 && <span style={{ fontSize: 12, color: 'var(--tm-muted)' }}>기록된 데이터가 없습니다.</span>}
+              {data.donut.segments.length === 0 && <span style={{ fontSize: 12, color: 'var(--tm-muted)' }}>아직 기록이 없어요.</span>}
               {data.donut.segments.map((seg) => (
                 <div className="tm-legend-row" key={seg.category}>
                   <span className="tm-legend-dot" style={{ background: seg.color }} />
@@ -200,7 +200,7 @@ export default function Dashboard({ data }: DashboardProps) {
 
       <div className="tm-bottom-row">
         <div className="tm-card">
-          <div className="tm-card-title">상위 앱/사이트</div>
+          <div className="tm-card-title">많이 쓴 앱·사이트</div>
           <TopApps rows={data.topApps} />
         </div>
 

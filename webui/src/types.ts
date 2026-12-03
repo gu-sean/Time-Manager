@@ -129,6 +129,8 @@ export interface RuleItem {
   ruleType: string;
   key: string;
   value: string;
+  /** 목록에 보이는 이름 (예: Code.exe → Code). 편집은 value 로 */
+  displayValue?: string;
 }
 
 export interface RulesData {

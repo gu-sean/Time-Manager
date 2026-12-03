@@ -32,7 +32,7 @@ export default function StatusBanners({
   if (!failure && !connectionLost && !problem && notices.length === 0) return null;
   return (
     <div className="tm-banners">
-      {connectionLost && <Banner text="앱에서 데이터를 가져오지 못하고 있어요. 화면의 내용이 최신이 아닐 수 있고, 계속 다시 시도합니다." />}
+      {connectionLost && <Banner text="앱에서 데이터를 가져오지 못하고 있어요. 화면의 내용이 최신이 아닐 수 있고, 계속 다시 시도해요." />}
       {problem && <Banner text={problem} />}
       {failure && <Banner text={failure} onDismiss={onDismissFailure} />}
       {notices.map((notice) => (

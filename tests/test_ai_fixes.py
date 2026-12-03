@@ -78,7 +78,7 @@ class TestRestore:
         api.settings_store.save(api.settings)
         archive = api._backup_manager().export(tmp_path / "plain.tmbak")
 
-        assert self._restore(api, archive)["message"] == "백업을 복원했습니다."
+        assert self._restore(api, archive)["message"] == "백업을 복원했어요."
 
     def test_older_backup_without_history_table_still_works(self, api: WebApi, tmp_path: Path) -> None:
         with api.store._connection() as conn:

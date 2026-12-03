@@ -70,15 +70,15 @@ class BackupMixin(WebApiBase):
 
     def _csv_result(self, rows: int, *, single_day: bool = False) -> dict[str, Any]:
         if rows:
-            return {"message": f"{rows}건의 기록을 CSV로 내보냈습니다."}
+            return {"message": f"{rows}건의 기록을 CSV로 내보냈어요."}
         label = "해당 날짜에" if single_day else "해당 기간에"
-        return {"message": f"{label} 내보낼 기록이 없습니다."}
+        return {"message": f"{label} 내보낼 기록이 없어요."}
 
     @staticmethod
     def _write_failed(what: str, error: Exception) -> dict[str, Any]:
         _log.warning("%s export failed: %s", what, type(error).__name__)
         return {
-            "message": f"{what}을 저장하지 못했습니다. 같은 파일이 다른 프로그램(예: Excel)에서 열려 있는지, "
+            "message": f"{what}을 저장하지 못했어요. 같은 파일이 다른 프로그램(예: Excel)에서 열려 있는지, "
             "저장할 폴더에 쓸 수 있는지, 디스크 공간이 남았는지 확인하세요."
         }
 
@@ -110,9 +110,9 @@ class BackupMixin(WebApiBase):
             start_day = _clamp_day(date.fromisoformat(start_iso))
             end_day = _clamp_day(date.fromisoformat(end_iso))
         except (TypeError, ValueError):
-            return {"message": "날짜 형식이 올바르지 않습니다."}
+            return {"message": "날짜 형식이 올바르지 않아요."}
         if start_day > end_day:
-            return {"message": "시작일이 종료일보다 늦을 수 없습니다."}
+            return {"message": "시작일이 종료일보다 늦을 수 없어요."}
         return self._export_csv_file(start_day, end_day, f"activity-{start_day.isoformat()}-{end_day.isoformat()}.csv")
 
     def _period(self, start_iso: str, end_iso: str) -> tuple[date, date] | str:
@@ -120,9 +120,9 @@ class BackupMixin(WebApiBase):
             start_day = _clamp_day(date.fromisoformat(start_iso))
             end_day = _clamp_day(date.fromisoformat(end_iso))
         except (TypeError, ValueError):
-            return "날짜 형식이 올바르지 않습니다."
+            return "날짜 형식이 올바르지 않아요."
         if start_day > end_day:
-            return "시작일이 종료일보다 늦을 수 없습니다."
+            return "시작일이 종료일보다 늦을 수 없어요."
         return start_day, end_day
 
     def preview_delete_period(self, start_iso: str, end_iso: str) -> dict[str, Any]:
@@ -152,7 +152,7 @@ class BackupMixin(WebApiBase):
             manager.export(path)
         except (OSError, sqlite3.Error) as exc:
             return self._write_failed("백업 파일", exc)
-        return {"message": f"백업을 저장했습니다: {path}"}
+        return {"message": f"백업을 저장했어요: {path}"}
 
     def restore_backup(self) -> dict[str, Any]:
         manager = self._backup_manager()
@@ -163,7 +163,7 @@ class BackupMixin(WebApiBase):
         try:
             manager.restore(path)
         except ValueError as exc:
-            return {"message": f"백업을 복원하지 못했습니다. {exc}"}
+            return {"message": f"백업을 복원하지 못했어요. {exc}"}
         except OSError as exc:
             _log.warning("restore failed: %s", exc)
             return {"message": "백업을 복원하지 못했어요. 데이터 폴더에 쓸 수 있는지, 디스크 공간이 남았는지 확인하세요."}
@@ -174,7 +174,7 @@ class BackupMixin(WebApiBase):
         self.tracker.set_privacy_options(self.settings.store_domain_only, self.settings.store_window_titles)
         self._apply_alert_settings()
         self._apply_tracking_options()
-        return {"message": f"백업을 복원했습니다.{notice}", **self.get_settings()}
+        return {"message": f"백업을 복원했어요.{notice}", **self.get_settings()}
 
     def _apply_alert_settings(self) -> None:
         """복원한 알림 설정은 앱을 다시 켜지 않아도 적용."""

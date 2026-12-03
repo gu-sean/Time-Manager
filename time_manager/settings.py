@@ -132,7 +132,7 @@ class SettingsStore:
             kept.write_bytes(self.path.read_bytes())
         except OSError:
             return
-        notices.add(f"설정 파일이 손상되어 읽지 못한 항목은 기본값을 사용해요. 원본은 '{kept}' 파일로 보관했습니다.")
+        notices.add(f"설정 파일이 손상되어 읽지 못한 항목은 기본값을 사용해요. 원본은 '{kept}' 파일로 보관했어요.")
 
 
 IDLE_MINUTES_RANGE = (1, 60)

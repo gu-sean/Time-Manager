@@ -73,7 +73,7 @@ class PresetMixin(WebApiBase):
             return self._preset_error("적용할 규칙이 없어요.")
         classifier, added, kept = apply_preset_rules(self.rules_path, preset)
         self.tracker.classifier = classifier
-        notice = f"프리셋 규칙 {added}개를 추가했습니다."
+        notice = f"프리셋 규칙 {added}개를 추가했어요."
         if kept:
             notice += f" {kept}개는 이미 다른 분류에 있어 기존 규칙을 유지했어요."
         return {**self.get_settings(), "notice": notice}

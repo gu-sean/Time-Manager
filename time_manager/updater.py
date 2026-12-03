@@ -99,7 +99,7 @@ def _installer_environment() -> dict[str, str]:
 def download_and_launch_installer(asset_url: str, timeout: float = 60.0) -> dict[str, Any]:
     """설치 파일을 내려받아 실행. 호출한 쪽이 앱을 종료하면 됨."""
     if not asset_url:
-        return {"started": False, "error": "다운로드 주소가 없습니다."}
+        return {"started": False, "error": "다운로드 주소가 없어요."}
     expected = _expected_sha256.get(asset_url)
     if not expected:
         return {

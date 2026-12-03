@@ -50,6 +50,11 @@
   font-weight: 800;
   color: #322e27;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.tm-brand > div {
+  min-width: 0;
 }
 
 .tm-brand-version {
@@ -241,6 +246,10 @@
   min-width: 0;
   overflow-wrap: break-word;
   word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .tm-now-idle .tm-now-text {
@@ -385,9 +394,15 @@
   background: transparent;
 }
 
+.tm-ghost-btn:hover {
+  background: #eeebe3;
+  color: var(--tm-ink-2);
+}
+
+/* 켜짐: 강조색(주황)은 경고처럼 보여 중립색으로 */
 .tm-ghost-btn.active {
-  background: #f4e4dc;
-  color: #ba6a49;
+  background: #e9e5dc;
+  color: var(--tm-ink-2);
 }
 
 .tm-date-pill {
@@ -1149,6 +1164,7 @@
   font-size: 11px;
   font-weight: 700;
   flex-shrink: 0;
+  background: #f3f1eb;
 }
 
 .tm-top-app-text {
@@ -1183,6 +1199,10 @@
   font-weight: 700;
   color: #6e6759;
   font-variant-numeric: tabular-nums;
+  /* 시간 글자 길이와 상관없이 막대 길이를 같게 */
+  flex-shrink: 0;
+  min-width: 66px;
+  text-align: right;
 }
 
 
@@ -1209,6 +1229,11 @@
   background: #f3f1eb;
   border-radius: 9px;
   padding: 7px 11px;
+}
+
+.tm-search-icon {
+  flex: none;
+  color: var(--tm-muted);
 }
 
 .tm-search-input {
@@ -1266,6 +1291,21 @@
 .tm-btn-ghost {
   background: #f3f1eb;
   color: #4a453c;
+}
+
+/* 덜 중요한 동작 (예: 제안 무시): 배경 없이 */
+.tm-btn-quiet {
+  background: transparent;
+  color: var(--tm-muted);
+}
+
+.tm-btn-quiet:hover:not(:disabled) {
+  background: #f3f1eb;
+  color: var(--tm-ink-2);
+}
+
+.tm-shell.dark .tm-btn-quiet:hover:not(:disabled) {
+  background: #23271f;
 }
 
 .tm-table-head {
@@ -1646,7 +1686,10 @@
 }
 
 .tm-rule-row-delete {
-  color: #c09a92;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tm-ink-4);
   padding: 5px;
   border-radius: 7px;
   cursor: pointer;
@@ -2078,15 +2121,38 @@
 /* ---- 설정 ---- */
 .tm-settings-2col {
   display: grid;
-  grid-template-columns: 1fr 1.5fr;
+  grid-template-columns: 1fr 1fr;
   gap: 14px;
+}
+
+/* 열마다 카드를 위에서부터 쌓음: 한쪽 카드가 길어도 다른 열에 빈칸이 생기지 않음 */
+.tm-settings-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tm-settings-col > .tm-card {
+  margin-bottom: 0;
 }
 
 .tm-settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   padding: 9px 0;
+}
+
+/* 설명이 길어도 스위치와 겹치지 않게 */
+.tm-settings-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.tm-settings-row > :last-child {
+  flex-shrink: 0;
 }
 
 .tm-settings-row + .tm-settings-row {
@@ -2127,8 +2193,25 @@
   margin-bottom: 16px;
 }
 
+.tm-settings-inline {
+  align-items: center;
+}
+
+.tm-settings-unit {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tm-ink-3);
+  white-space: nowrap;
+}
+
+.tm-settings-unit-hint {
+  font-weight: 500;
+  color: var(--tm-muted);
+}
+
 .tm-settings-number-input {
   flex: 1;
+  max-width: 110px;
   text-align: center;
   background: #f3f1eb;
   border-radius: 9px;
@@ -2217,6 +2300,31 @@
   pointer-events: none;
   word-break: keep-all;
   animation: tm-toast-in 0.2s ease;
+}
+
+.tm-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tm-toast-action {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--tm-ok);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.tm-toast-action:focus-visible {
+  outline: 2px solid var(--tm-ok);
+  outline-offset: 1px;
 }
 
 @keyframes tm-toast-in {
@@ -2313,6 +2421,10 @@
 .tm-shell.dark .tm-rule-input,
 .tm-shell.dark .tm-settings-number-input {
   color: #d8d2c4;
+}
+
+.tm-shell.dark .tm-ghost-btn:hover {
+  background: #23271f;
 }
 
 .tm-shell.dark .tm-nav-item.active,
@@ -2471,6 +2583,10 @@
     padding: 16px 12px;
   }
 
+  .tm-brand-name {
+    font-size: 13.5px;
+  }
+
   .tm-header {
     gap: 14px;
     flex-wrap: wrap;
@@ -2586,6 +2702,12 @@
 .tm-rule-row-delete {
   min-width: 28px;
   min-height: 28px;
+}
+
+.tm-rule-row-delete:hover,
+.tm-rule-row-delete:focus-visible {
+  color: var(--tm-danger);
+  background: rgba(164, 81, 44, 0.09);
 }
 
 .tm-rule-row-delete.confirming {
@@ -2785,4 +2907,29 @@
   .tm-header {
     flex-wrap: nowrap;
   }
+}
+
+/* 글자처럼 보이는 이동 버튼 (예: 회고 → 정리함) */
+.tm-link-btn {
+  margin-top: 10px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--tm-ink-3);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tm-link-btn:hover {
+  color: var(--tm-ink);
+}
+
+.tm-link-btn:focus-visible {
+  outline: 2px solid rgba(186, 106, 73, 0.45);
+  outline-offset: 2px;
+  border-radius: 4px;
 }

@@ -12,7 +12,7 @@ from time_manager.fileio import atomic_write_bytes
 
 AUTO_BACKUP_INTERVAL_DAYS = 7
 _SQLITE_HEADER = b"SQLite format 3\x00"
-_INVALID_DATABASE = "백업의 활동 기록 파일이 손상되었거나 이 앱의 데이터가 아닙니다."
+_INVALID_DATABASE = "백업의 활동 기록 파일이 손상되었거나 이 앱의 데이터가 아니에요."
 
 
 def should_auto_backup(
@@ -39,7 +39,7 @@ def _require_json_object(name: str, data: bytes) -> None:
     except ValueError:  # 디코딩 오류 포함
         valid = False
     if not valid:
-        raise ValueError(f"백업의 {name} 파일이 손상되었습니다.")
+        raise ValueError(f"백업의 {name} 파일이 손상되었어요.")
 
 
 def _require_activity_database(path: Path) -> None:
@@ -111,13 +111,13 @@ class BackupManager:
             with ZipFile(input_path) as archive:
                 names = set(archive.namelist())
                 if not names.issuperset(required):
-                    raise ValueError("백업 파일에 필요한 데이터가 없습니다.")
+                    raise ValueError("백업 파일에 필요한 데이터가 없어요.")
                 total_size = sum(archive.getinfo(name).file_size for name in names)
                 if total_size > self._MAX_RESTORE_BYTES:
-                    raise ValueError(f"백업 파일이 너무 큽니다 ({total_size // (1024 * 1024)} MB). 올바른 백업 파일인지 확인하세요.")
+                    raise ValueError(f"백업 파일이 너무 커요 ({total_size // (1024 * 1024)} MB). 올바른 백업 파일인지 확인하세요.")
                 return {name: archive.read(name) for name in required}
         except (BadZipFile, OSError) as exc:
-            raise ValueError("백업 파일을 읽을 수 없습니다.") from exc
+            raise ValueError("백업 파일을 읽을 수 없어요.") from exc
 
     def _replace_database(self, snapshot: Path) -> None:
         # 파일 덮어쓰기 금지: 남은 WAL 이나 열린 연결이 이전 데이터를 되살림

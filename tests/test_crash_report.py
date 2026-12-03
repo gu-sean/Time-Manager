@@ -36,7 +36,7 @@ class BuildCrashReportTests(unittest.TestCase):
             data_dir = Path(temp_dir)
             report = crash_report.build_crash_report(_make_exc(), data_dir)
 
-        self.assertIn("로그 파일을 읽을 수 없습니다", report)
+        self.assertIn("로그 파일을 읽을 수 없어요", report)
 
 
 class HandleCrashTests(unittest.TestCase):

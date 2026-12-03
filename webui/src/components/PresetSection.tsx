@@ -172,7 +172,7 @@ function PresetEditor({
         </button>
       </div>
       <div className="tm-preset-rules" style={{ maxHeight: 220, overflow: 'auto' }}>
-        {items.length === 0 && <div className="tm-empty-row">아직 규칙이 없습니다.</div>}
+        {items.length === 0 && <div className="tm-empty-row">아직 규칙이 없어요.</div>}
         {items.map((item, index) => {
           const label = describeKey(item.key);
           return (

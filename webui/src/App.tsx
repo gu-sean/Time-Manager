@@ -34,11 +34,11 @@ import { useSettingsHandlers } from './hooks/useSettingsHandlers';
 
 const PAGE_META: Record<string, { title: string; sub: string }> = {
   dashboard: { title: '대시보드', sub: '하루의 흐름' },
-  inbox: { title: '정리함', sub: '활동 정리' },
-  review: { title: '회고', sub: '일간 리뷰' },
-  rules: { title: '규칙', sub: '분류 규칙' },
-  report: { title: '리포트', sub: '통계 리포트' },
-  settings: { title: '개인화', sub: '설정' },
+  inbox: { title: '정리함', sub: '기록을 확인하고 분류를 고쳐요' },
+  review: { title: '회고', sub: '하루를 돌아보고 다음을 정해요' },
+  rules: { title: '규칙', sub: '앱·사이트를 어떤 분류로 기록할지 정해요' },
+  report: { title: '리포트', sub: '기간별 흐름과 목표 달성' },
+  settings: { title: '설정', sub: '목표 · 알림 · 개인정보 · 백업' },
 };
 
 const POLL_MS = 5000;
@@ -68,6 +68,13 @@ function App() {
   const [report, setReport] = useState<ReportData | null>(null);
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [toast, setToast] = useState('');
+  // 알림 옆 버튼 (예: 삭제 → 되돌리기). 새 알림이 뜨면 사라짐
+  const [toastAction, setToastAction] = useState<{ label: string; run: () => void } | null>(null);
+  const showToast = useCallback((message: string, action: { label: string; run: () => void } | null = null) => {
+    setToast(message);
+    setToastAction(action);
+  }, []);
+  const showPlainToast = useCallback((message: string) => showToast(message), [showToast]);
   // 설정 화면이 저장 후 다시 마운트되므로 여기서 보관
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const pollRef = useRef<number | undefined>(undefined);
@@ -84,7 +91,7 @@ function App() {
       if (selectedDayRef.current !== today && selectedDayRef.current === prevDayRef.current) {
         selectedDayRef.current = today;
         setSelectedDay(today);
-        setToast('날짜가 변경되었습니다.');
+        setToast('날짜가 바뀌었어요.');
       }
       prevDayRef.current = today;
       const day = selectedDayRef.current;
@@ -140,9 +147,13 @@ function App() {
 
   useEffect(() => {
     if (!toast) return undefined;
-    const timeout = window.setTimeout(() => setToast(''), Math.max(2800, toast.length * 100));
+    // 버튼이 있으면 누를 시간을 더 줌
+    const timeout = window.setTimeout(() => {
+      setToast('');
+      setToastAction(null);
+    }, Math.max(toastAction ? 7000 : 2800, toast.length * 100));
     return () => window.clearTimeout(timeout);
-  }, [toast]);
+  }, [toast, toastAction]);
 
   // 화면에 처음 들어갈 때 데이터 로드, 실패하면 다시 시도 제공
   useEffect(() => {
@@ -218,13 +229,13 @@ function App() {
     const nextEnabled = !notificationsEnabled;
     setDashboard(await toggleNotifications(nextEnabled));
     setSettings(await getSettings());
-    setToast(nextEnabled ? '목표·집중 알림을 켰습니다.' : '목표·집중 알림을 껐습니다.');
+    setToast(nextEnabled ? '목표·집중 알림을 켰어요.' : '목표·집중 알림을 껐어요.');
   }, [notificationsEnabled]);
 
   const handleToggleTheme = useCallback(async () => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     setSettings(await setTheme(nextTheme));
-    setToast(nextTheme === 'dark' ? '다크 모드를 켰습니다.' : '라이트 모드로 변경했습니다.');
+    setToast(nextTheme === 'dark' ? '다크 모드를 켰어요.' : '라이트 모드로 바꿨어요.');
   }, [theme]);
 
   const handlePause = useCallback(async (minutes: number | null) => {
@@ -243,7 +254,7 @@ function App() {
     refresh();
   }, [refresh]);
 
-  const inboxHandlers = useInboxHandlers(selectedDayRef, inbox, setInbox, handleRecordsChanged, setToast);
+  const inboxHandlers = useInboxHandlers(selectedDayRef, inbox, setInbox, handleRecordsChanged, showPlainToast, showToast);
   const rulesHandlers = useRulesHandlers(setRules, setToast);
   const reportHandlers = useReportHandlers(report, setReport, setToast);
   const settingsHandlers = useSettingsHandlers({
@@ -334,6 +345,7 @@ function App() {
               external={externalAi}
               dateIso={selectedDay}
               onGetCoaching={getAiCoaching}
+              onOpenInbox={() => setActivePage('inbox')}
             />
           )}
           {activePage === 'rules' && rules && (
@@ -405,7 +417,25 @@ function App() {
       </main>
       {/* 화면 낭독기가 새 메시지를 읽도록 항상 렌더링 */}
       <div role="status" aria-live="polite">
-        {toast && <div className="tm-toast">{toast}</div>}
+        {toast && (
+          <div className="tm-toast">
+            <span>{toast}</span>
+            {toastAction && (
+              <button
+                className="tm-toast-action"
+                type="button"
+                onClick={() => {
+                  const { run } = toastAction;
+                  setToast('');
+                  setToastAction(null);
+                  run();
+                }}
+              >
+                {toastAction.label}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

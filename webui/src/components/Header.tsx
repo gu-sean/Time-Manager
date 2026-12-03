@@ -41,7 +41,8 @@ export default function Header({
             className={`tm-ghost-btn${notificationsEnabled ? ' active' : ''}`}
             type="button"
             onClick={onToggleNotifications}
-            aria-label={notificationsEnabled ? '알림 끄기' : '알림 켜기'}
+            aria-pressed={notificationsEnabled}
+            aria-label="알림"
             title={notificationsEnabled ? '알림 끄기' : '알림 켜기'}
           >
             <Icon name={notificationsEnabled ? 'bell' : 'bellOff'} />
@@ -50,7 +51,8 @@ export default function Header({
             className={`tm-ghost-btn${theme === 'dark' ? ' active' : ''}`}
             type="button"
             onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? '라이트 모드' : '다크 모드'}
+            aria-pressed={theme === 'dark'}
+            aria-label="다크 모드"
             title={theme === 'dark' ? '라이트 모드' : '다크 모드'}
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />

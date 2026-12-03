@@ -139,7 +139,7 @@ def _set_aside_unreadable(enc_path: Path) -> None:
     os.replace(enc_path, kept)
     notices.add(
         "이전 활동 기록의 암호를 풀지 못해 새 기록으로 시작했어요. 기존 기록은 삭제하지 않고 "
-        f"'{kept}' 파일로 보관했습니다."
+        f"'{kept}' 파일로 보관했어요."
     )
 
 

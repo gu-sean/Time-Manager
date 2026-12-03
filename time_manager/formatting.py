@@ -18,6 +18,8 @@ def _format_seconds(seconds: int) -> str:
         return f"{hours}시간 {minutes}분" if minutes else f"{hours}시간"  # 화면(time.ts)과 같은 표기
     if minutes:
         return f"{minutes}분"
+    if not remainder:
+        return "0분"  # 기록이 없을 때 "0초" 대신 (화면의 formatDuration 과 같게)
     return f"{remainder}초"
 
 

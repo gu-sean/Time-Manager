@@ -52,7 +52,8 @@ class RulesMixin(WebApiBase):
                         "category": category,
                         "ruleType": rule_type,
                         "key": key,
-                        "value": value,
+                        "value": value,  # 편집기에는 실제 값
+                        "displayValue": _display_label(value),  # 목록에는 화면용 이름 (예: Code.exe → Code)
                     }
                 )
         return {"items": items, "total": len(items)}
@@ -66,7 +67,7 @@ class RulesMixin(WebApiBase):
         key = rule_key_for_selection(rule_type, category)
         classifier = self._add_rule_value(key, value)
         if classifier is None:
-            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있습니다."}
+            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있어요."}
         self.tracker.classifier = classifier
         return self.get_rules()
 
@@ -84,7 +85,7 @@ class RulesMixin(WebApiBase):
         try:
             classifier = update_rule_value(self.rules_path, old_key, old_value, new_key, value)
         except RuleConflictError:
-            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있습니다."}
+            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있어요."}
         self.tracker.classifier = classifier
         return self.get_rules()
 
@@ -182,10 +183,10 @@ class RulesMixin(WebApiBase):
         except ValueError:
             return {**self.get_rules(), "error": "분류를 선택하세요."}
         if cat == Category.NEUTRAL:
-            return {**self.get_rules(), "error": "생산적 또는 비생산적만 선택할 수 있습니다."}
+            return {**self.get_rules(), "error": "생산적 또는 비생산적만 선택할 수 있어요."}
         key, value = rule_from_candidate(target, cat)
         classifier = self._add_rule_value(key, value)
         if classifier is None:
-            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있습니다."}
+            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있어요."}
         self.tracker.classifier = classifier
         return self.get_rules()

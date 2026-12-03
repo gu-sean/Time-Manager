@@ -37,13 +37,13 @@ class ReportMixin(WebApiBase):
             worst_hour = max(hourly_rows, key=lambda row: row.unproductive_seconds) if hourly_rows else None
             if worst_hour and worst_hour.unproductive_seconds > 0:
                 insight_main = (
-                    f"평균 생산 점수는 {average_score}%입니다. 가장 약한 날이 {weakest_day.day}"
-                    f"({weakest_day.productivity_score}%)이고, 비생산 피크는 {worst_hour.hour:02d}시입니다."
+                    f"평균 생산 점수는 {average_score}%예요. 가장 약한 날이 {weakest_day.day}"
+                    f"({weakest_day.productivity_score}%)이고, 비생산 피크는 {worst_hour.hour:02d}시예요."
                 )
             else:
-                insight_main = f"평균 생산 점수는 {average_score}%입니다. 현재 비생산 피크 시간이 없습니다."
+                insight_main = f"평균 생산 점수는 {average_score}%예요. 현재 비생산 피크 시간이 없어요."
         else:
-            insight_main = "기록된 데이터가 없습니다."
+            insight_main = "아직 기록이 없어요."
 
         if len(rows) >= 2:
             last_row, prev_row = rows[-1], rows[-2]
@@ -64,25 +64,25 @@ class ReportMixin(WebApiBase):
 
             insight_sub = (
                 f"{subject} 생산 시간 {_signed(last_row.productive_seconds - before_productive)}, "
-                f"비생산 시간 {_signed(last_row.unproductive_seconds - before_unproductive)}입니다. "
+                f"비생산 시간 {_signed(last_row.unproductive_seconds - before_unproductive)}이에요. "
             )
         else:
             insight_sub = ""
         if hourly_rows:
             worst_hour2 = max(hourly_rows, key=lambda row: row.unproductive_seconds)
             insight_sub += (
-                f"{worst_hour2.hour:02d}시 전후에 비생산 시간이 가장 많았습니다. 이 시간대의 상위 활동을 먼저 점검해보세요."
+                f"{worst_hour2.hour:02d}시 전후에 비생산 시간이 가장 많았어요. 이 시간대의 상위 활동을 먼저 점검해보세요."
                 if worst_hour2.unproductive_seconds > 0
-                else "뚜렷한 비생산 피크 시간은 아직 없습니다."
+                else "뚜렷한 비생산 피크 시간은 아직 없어요."
             )
         else:
-            insight_sub += "기록된 데이터가 없습니다."
+            insight_sub += "아직 기록이 없어요."
 
         weekly_distractions = [row for row in top_targets if row.category == Category.UNPRODUCTIVE][:3]
         if weekly_distractions:
-            coaching = f"반복 비생산 활동은 {_truncate(_display_label(weekly_distractions[0].label), 30)}입니다."
+            coaching = f"자주 반복된 비생산 활동은 '{_truncate(_display_label(weekly_distractions[0].label), 30)}'이에요."
         else:
-            coaching = "뚜렷한 반복 비생산 활동은 아직 없습니다."
+            coaching = "뚜렷한 반복 비생산 활동은 아직 없어요."
         if hourly_rows:
             worst_hour3 = max(hourly_rows, key=lambda row: row.unproductive_seconds)
             if worst_hour3.unproductive_seconds > 0:
@@ -93,14 +93,14 @@ class ReportMixin(WebApiBase):
             weakest_weekday = max(active_weekdays, key=lambda row: row.unproductive_seconds)
             if weakest_weekday.unproductive_seconds > 0:
                 weekday_text = (
-                    f"{self._WEEKDAY_LABELS[weakest_weekday.weekday]}요일에 비생산 시간이 가장 많았습니다 "
+                    f"{self._WEEKDAY_LABELS[weakest_weekday.weekday]}요일에 비생산 시간이 가장 많았어요 "
                     f"(합계 {_format_seconds(weakest_weekday.unproductive_seconds)})."
                 )
             else:
                 strongest_weekday = max(active_weekdays, key=lambda row: row.productive_seconds)
-                weekday_text = f"{self._WEEKDAY_LABELS[strongest_weekday.weekday]}요일의 생산 흐름이 가장 안정적입니다."
+                weekday_text = f"{self._WEEKDAY_LABELS[strongest_weekday.weekday]}요일의 생산 흐름이 가장 안정적이에요."
         else:
-            weekday_text = "기록된 데이터가 없습니다."
+            weekday_text = "아직 기록이 없어요."
 
         weekday_peak = max((row.productive_seconds for row in weekdays), default=0) or 1
         weekday_bars = [
@@ -179,8 +179,8 @@ class ReportMixin(WebApiBase):
             start_day = _clamp_day(date.fromisoformat(start_iso))
             end_day = _clamp_day(date.fromisoformat(end_iso))
         except (TypeError, ValueError):
-            return {**self.get_report(), "error": "날짜 형식이 올바르지 않습니다."}
+            return {**self.get_report(), "error": "날짜 형식이 올바르지 않아요."}
         if start_day > end_day:
-            return {**self.get_report(), "error": "시작일이 종료일보다 늦을 수 없습니다."}
+            return {**self.get_report(), "error": "시작일이 종료일보다 늦을 수 없어요."}
         label = f"{start_day.strftime('%m/%d')}–{end_day.strftime('%m/%d')}"
         return self._build_report(start_day, end_day, label)

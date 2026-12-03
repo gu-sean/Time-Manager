@@ -210,7 +210,7 @@ def _quarantine_corrupt_rules(path: Path) -> None:
         backup = path.with_suffix(path.suffix + ".corrupt")
         if path.exists():
             path.replace(backup)
-            notices.add(f"분류 규칙 파일이 손상되어 빈 규칙으로 시작했어요. 원본은 '{backup}' 파일로 보관했습니다.")
+            notices.add(f"분류 규칙 파일이 손상되어 빈 규칙으로 시작했어요. 원본은 '{backup}' 파일로 보관했어요.")
     except OSError:
         pass
 

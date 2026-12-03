@@ -9,6 +9,7 @@ export function useInboxHandlers(
   setInbox: (data: InboxData) => void,
   onRecordsChanged: () => void,
   setToast: (msg: string) => void,
+  showToast: (msg: string, action: { label: string; run: () => void } | null) => void,
 ) {
   // 늦게 끝난 이전 검색이 이후 검색 결과를 덮지 않게 함
   const latest = useRef(0);
@@ -29,20 +30,21 @@ export function useInboxHandlers(
     onRecordsChanged();
   };
 
-  const handleDelete = async (eventId: number) => {
-    await deleteEvent(eventId);
-    await reloadView();
-  };
-
   const handleRestore = async () => {
     await restoreDeletedEvent();
     await reloadView();
   };
 
+  const handleDelete = async (eventId: number) => {
+    await deleteEvent(eventId);
+    await reloadView();
+    showToast('기록을 삭제했어요.', { label: '되돌리기', run: () => { void handleRestore(); } });
+  };
+
   const handleReclassify = async (eventId: number, category: string) => {
     await reclassifyEvent(eventId, category);
     await reloadView();
-    setToast('선택한 기록의 분류를 변경했습니다.');
+    setToast('선택한 기록의 분류를 바꿨어요.');
   };
 
   const handleAddRule = async (eventId: number) => {

@@ -36,17 +36,18 @@ class ReviewMixin(WebApiBase):
         highlights = [
             self._review_highlight("생산", "#EAF1EC", "#6F9A7C", "가장 많이 쓴 생산 활동", review.strongest_productive, "#128C6E"),
             self._review_highlight("주의", "#F8EDE3", "#CB8056", "가장 큰 방해 요소", review.largest_distraction, "#D58528"),
-            self._review_highlight("정리", "#EBF0F4", "#7E97AC", "정리가 필요한 중립 활동", review.unresolved_candidate, "#7A82D6"),
+            self._review_highlight("정리", "#EBF0F4", "#7E97AC", "정리가 필요한 중립 활동", review.unresolved_candidate, "#7A82D6",
+                                   empty_value="정리할 항목 없음"),
         ]
 
         if review.largest_distraction:
             suggestion = f"'{_truncate(_display_label(review.largest_distraction.label), 34)}' 사용 시간을 줄일 규칙이나 업무 시간 패턴을 먼저 점검하세요."
         elif review.unresolved_candidate:
-            suggestion = "중립 활동을 분류하면 다음 회고가 더 또렷해집니다."
+            suggestion = "중립 활동을 분류하면 다음 회고가 더 또렷해져요."
         elif review.strongest_productive:
-            suggestion = "생산적인 흐름이 안정적입니다. 같은 시간대의 활동 패턴을 유지해보세요."
+            suggestion = "생산적인 흐름이 안정적이에요. 같은 시간대의 활동 패턴을 유지해보세요."
         else:
-            suggestion = "기록된 데이터가 없습니다."
+            suggestion = "아직 기록이 없어요."
 
         if flow.sessions:
             flow_stats = [
@@ -60,7 +61,7 @@ class ReviewMixin(WebApiBase):
                 flow_stats.append({"label": "최장 비생산 구간", "value": _format_seconds(flow.longest_unproductive.seconds), "unit": ""})
             flow_payload = {"empty": False, "note": "", "stats": flow_stats}
         else:
-            flow_payload = {"empty": True, "note": "기록된 데이터가 없습니다.", "stats": []}
+            flow_payload = {"empty": True, "note": "아직 기록이 없어요.", "stats": []}
 
         focus_sessions = flow.focus_sessions(min_seconds=25 * 60)
         if focus_sessions:
@@ -83,7 +84,7 @@ class ReviewMixin(WebApiBase):
                 "stats": [{"label": "가장 긴 생산 구간", "value": _format_seconds(flow.deepest_focus.seconds), "unit": ""}],
             }
         else:
-            focus_payload = {"empty": True, "note": "기록된 데이터가 없습니다.", "stats": []}
+            focus_payload = {"empty": True, "note": "아직 기록이 없어요.", "stats": []}
 
         return {
             "composition": {"total": _format_seconds(total_seconds), "segments": segments},
@@ -94,7 +95,9 @@ class ReviewMixin(WebApiBase):
         }
 
     @staticmethod
-    def _review_highlight(tag: str, t_bg: str, t_fg: str, title: str, row, accent: str) -> dict[str, Any]:
+    def _review_highlight(
+        tag: str, t_bg: str, t_fg: str, title: str, row, accent: str, empty_value: str = "기록 없음"
+    ) -> dict[str, Any]:
         if row is None:
-            return {"tag": tag, "tBg": t_bg, "tFg": t_fg, "title": title, "value": "기록 없음", "time": "", "color": accent, "empty": True}
+            return {"tag": tag, "tBg": t_bg, "tFg": t_fg, "title": title, "value": empty_value, "time": "", "color": accent, "empty": True}
         return {"tag": tag, "tBg": t_bg, "tFg": t_fg, "title": title, "value": _truncate(_display_label(row.label), 30), "time": _format_seconds(row.seconds), "color": accent, "empty": False}

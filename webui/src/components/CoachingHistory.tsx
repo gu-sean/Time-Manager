@@ -36,7 +36,7 @@ export default function CoachingHistory() {
         {entries ? '지난 코칭 닫기' : '지난 코칭 보기'}
       </button>
       {error && <div className="tm-rule-error" style={{ marginTop: 6 }}>{error}</div>}
-      {entries && entries.length === 0 && <div className="tm-empty-row">저장된 코칭이 없습니다.</div>}
+      {entries && entries.length === 0 && <div className="tm-empty-row">저장된 코칭이 없어요.</div>}
       {entries && entries.length > 0 && (
         <>
           {entries.map((entry) => (

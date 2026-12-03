@@ -94,11 +94,11 @@ let mockDashboard: DashboardData = {
     { key: 'score', label: '생산성 점수', value: '82점', delta: '▲ 8점', tone: 'good' },
   ],
   donut: {
-    total: '6h 15m',
+    total: '6시간 15분',
     segments: [
-      { category: 'productive', label: '생산적', color: '#128C6E', pct: 68, time: '4h 20m', ratio: 0.68 },
-      { category: 'unproductive', label: '비생산적', color: '#D58528', pct: 20, time: '1h 15m', ratio: 0.2 },
-      { category: 'neutral', label: '중립', color: '#7A82D6', pct: 12, time: '40m', ratio: 0.12 },
+      { category: 'productive', label: '생산적', color: '#128C6E', pct: 68, time: '4시간 20분', ratio: 0.68 },
+      { category: 'unproductive', label: '비생산적', color: '#D58528', pct: 20, time: '1시간 15분', ratio: 0.2 },
+      { category: 'neutral', label: '중립', color: '#7A82D6', pct: 12, time: '40분', ratio: 0.12 },
     ],
   },
   hourly: Array.from({ length: 24 }, (_, hour) => ({
@@ -108,11 +108,11 @@ let mockDashboard: DashboardData = {
     neutral: hour >= 8 && hour <= 19 ? 80 : 0,
   })),
   topApps: [
-    { rank: 1, label: 'Visual Studio Code', time: '2h 15m', category: 'productive', ratio: 1 },
-    { rank: 2, label: 'Google Chrome', time: '1h 30m', category: 'neutral', ratio: 0.67 },
-    { rank: 3, label: 'ChatGPT', time: '1h 00m', category: 'productive', ratio: 0.44 },
-    { rank: 4, label: 'YouTube', time: '45m', category: 'unproductive', ratio: 0.33 },
-    { rank: 5, label: 'Discord', time: '20m', category: 'unproductive', ratio: 0.15 },
+    { rank: 1, label: 'Visual Studio Code', time: '2시간 15분', category: 'productive', ratio: 1 },
+    { rank: 2, label: 'Google Chrome', time: '1시간 30분', category: 'neutral', ratio: 0.67 },
+    { rank: 3, label: 'ChatGPT', time: '1시간', category: 'productive', ratio: 0.44 },
+    { rank: 4, label: 'YouTube', time: '45분', category: 'unproductive', ratio: 0.33 },
+    { rank: 5, label: 'Discord', time: '20분', category: 'unproductive', ratio: 0.15 },
   ],
   focusSummary: { count: 2, totalTime: '1시간 40분' },
   currentActivity: { label: 'App.tsx - time-manager - Visual Studio Code', category: 'productive', categoryLabel: '생산적', color: '#128C6E' },
@@ -120,10 +120,10 @@ let mockDashboard: DashboardData = {
 
 let mockInbox: InboxData = {
   records: [
-    { id: 1, time: '2024-05-20 14:00', category: 'productive', categoryLabel: '생산적', duration: '1h 00m', label: 'main.py · time_manager' },
-    { id: 2, time: '2024-05-20 13:00', category: 'productive', categoryLabel: '생산적', duration: '1h 00m', label: 'New chat — 코드 리뷰 요청' },
-    { id: 3, time: '2024-05-20 12:00', category: 'unproductive', categoryLabel: '비생산적', duration: '45m', label: '(157) 코딩 음악 — YouTube' },
-    { id: 4, time: '2024-05-20 11:15', category: 'neutral', categoryLabel: '중립', duration: '45m', label: 'news.ycombinator.com' },
+    { id: 1, time: '오늘 14:00', category: 'productive', categoryLabel: '생산적', duration: '1시간', label: 'main.py · time_manager' },
+    { id: 2, time: '오늘 13:00', category: 'productive', categoryLabel: '생산적', duration: '1시간', label: 'New chat — 코드 리뷰 요청' },
+    { id: 3, time: '오늘 12:00', category: 'unproductive', categoryLabel: '비생산적', duration: '45분', label: '(157) 코딩 음악 — YouTube' },
+    { id: 4, time: '오늘 11:15', category: 'neutral', categoryLabel: '중립', duration: '45분', label: 'news.ycombinator.com' },
   ],
   searchActive: false,
   resultCount: null,
@@ -241,16 +241,16 @@ export async function restoreDeletedEvent(): Promise<InboxData> {
 
 const MOCK_REVIEW: ReviewData = {
   composition: {
-    total: '6h 15m',
+    total: '6시간 15분',
     segments: [
-      { category: 'productive', label: '생산적', color: '#128C6E', pct: 68, time: '4h 20m' },
-      { category: 'unproductive', label: '비생산적', color: '#D58528', pct: 20, time: '1h 15m' },
-      { category: 'neutral', label: '중립', color: '#7A82D6', pct: 12, time: '40m' },
+      { category: 'productive', label: '생산적', color: '#128C6E', pct: 68, time: '4시간 20분' },
+      { category: 'unproductive', label: '비생산적', color: '#D58528', pct: 20, time: '1시간 15분' },
+      { category: 'neutral', label: '중립', color: '#7A82D6', pct: 12, time: '40분' },
     ],
   },
   highlights: [
-    { tag: '생산', tBg: '#EAF1EC', tFg: '#6F9A7C', title: '가장 많이 쓴 생산 활동', value: 'Visual Studio Code', time: '2h 15m', color: '#128C6E', empty: false },
-    { tag: '주의', tBg: '#F8EDE3', tFg: '#CB8056', title: '가장 큰 방해 요소', value: 'YouTube', time: '45m', color: '#D58528', empty: false },
+    { tag: '생산', tBg: '#EAF1EC', tFg: '#6F9A7C', title: '가장 많이 쓴 생산 활동', value: 'Visual Studio Code', time: '2시간 15분', color: '#128C6E', empty: false },
+    { tag: '주의', tBg: '#F8EDE3', tFg: '#CB8056', title: '가장 큰 방해 요소', value: 'YouTube', time: '45분', color: '#D58528', empty: false },
     { tag: '정리', tBg: '#EBF0F4', tFg: '#7E97AC', title: '정리가 필요한 중립 활동', value: '미분류 4건', time: '', color: '#7A82D6', empty: false },
   ],
   suggestion: '오후 집중 패턴 — 14~16시 생산성이 가장 높아요. 이 시간대의 활동 패턴을 유지해보세요.',
@@ -261,7 +261,7 @@ const MOCK_REVIEW: ReviewData = {
       { label: '활동 흐름', value: '12', unit: '개' },
       { label: '대상 전환', value: '8', unit: '회' },
       { label: '분류 전환', value: '5', unit: '회' },
-      { label: '최장 생산 구간', value: '32m', unit: '' },
+      { label: '최장 생산 구간', value: '32분', unit: '' },
     ],
   },
   focus: {
@@ -269,8 +269,8 @@ const MOCK_REVIEW: ReviewData = {
     note: '가장 깊은 몰입 · Visual Studio Code',
     stats: [
       { label: '집중 구간', value: '2', unit: '개' },
-      { label: '누적 시간', value: '1h 40m', unit: '' },
-      { label: '최장 몰입', value: '55m', unit: '' },
+      { label: '누적 시간', value: '1시간 40분', unit: '' },
+      { label: '최장 몰입', value: '55분', unit: '' },
     ],
   },
 };
@@ -372,9 +372,9 @@ const MOCK_REPORT: ReportData = {
   startIso: new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10),
   endIso: new Date().toISOString().slice(0, 10),
   weeklyScorePct: 82,
-  weeklyProgressText: '26h 05m / 30h 00m (82%) · 일간 목표 달성 5일 · 지난주 같은 시점보다 45분 증가',
-  coachingText: '반복 비생산 활동은 YouTube입니다. 21시 전후의 사용 패턴을 먼저 점검해보세요.',
-  weekdayText: '금요일의 생산 흐름이 가장 안정적입니다.',
+  weeklyProgressText: '26시간 5분 / 30시간 (82%) · 일간 목표 달성 5일 · 지난주 같은 시점보다 45분 증가',
+  coachingText: '자주 반복된 비생산 활동은 ‘YouTube’이에요. 21시 전후의 사용 패턴을 먼저 점검해보세요.',
+  weekdayText: '금요일의 생산 흐름이 가장 안정적이에요.',
   weekdayBars: [
     { day: '월', seconds: 14760, pct: 82, isWeekend: false },
     { day: '화', seconds: 13680, pct: 76, isWeekend: false },
@@ -384,7 +384,7 @@ const MOCK_REPORT: ReportData = {
     { day: '토', seconds: 7920, pct: 44, isWeekend: true },
     { day: '일', seconds: 6840, pct: 38, isWeekend: true },
   ],
-  insightMain: '평균 생산 점수는 76%입니다. 가장 약한 날이 5/18(52%)이고, 비생산 피크는 21시입니다.',
+  insightMain: '평균 생산 점수는 76%예요. 가장 약한 날이 5/18(52%)이고, 비생산 피크는 21시예요.',
   insightSub: '이번 주는 금요일 오후에 생산성이 가장 높았어요.',
   trend: [62, 70, 66, 78, 74, 82, 80, 88, 84, 90, 86, 82].map((score, i) => ({ date: `2026-05-${String(i + 9).padStart(2, '0')}`, score })),
   heatmap: ['월', '화', '수', '목', '금', '토', '일'].map((day, di) => ({
@@ -393,14 +393,14 @@ const MOCK_REPORT: ReportData = {
     seconds: Array.from({ length: 24 }, (_, hi) => Math.round(Math.max(0, Math.sin((hi + 2) / 13 * Math.PI) * (di < 5 ? 1 : 0.4)) * 3600)),
   })),
   daily: [
-    { day: '5/20 (월)', total: '6h 15m', prod: '4h 20m', score: 82 },
-    { day: '5/19 (일)', total: '3h 40m', prod: '1h 50m', score: 61 },
-    { day: '5/18 (토)', total: '2h 55m', prod: '1h 20m', score: 52 },
+    { day: '5/20 (월)', total: '6시간 15분', prod: '4시간 20분', score: 82 },
+    { day: '5/19 (일)', total: '3시간 40분', prod: '1시간 50분', score: 61 },
+    { day: '5/18 (토)', total: '2시간 55분', prod: '1시간 20분', score: 52 },
   ],
   topActivities: [
-    { name: 'Visual Studio Code', time: '14h 20m', ratio: 1, color: '#128C6E' },
-    { name: 'Chrome', time: '9h 05m', ratio: 0.64, color: '#128C6E' },
-    { name: 'YouTube', time: '4h 15m', ratio: 0.3, color: '#D58528' },
+    { name: 'Visual Studio Code', time: '14시간 20분', ratio: 1, color: '#128C6E' },
+    { name: 'Chrome', time: '9시간 5분', ratio: 0.64, color: '#128C6E' },
+    { name: 'YouTube', time: '4시간 15분', ratio: 0.3, color: '#D58528' },
   ],
 };
 
@@ -429,7 +429,7 @@ function updateMockService(service: string, changes: Partial<AIService>): void {
 }
 
 let mockSettings: SettingsData = {
-  appVersion: '1.3.1',
+  appVersion: '1.3.2',
   dailyGoalMinutes: 180,
   weeklyGoalMinutes: 900,
   unproductiveLimitMinutes: 120,
@@ -456,7 +456,7 @@ let mockSettings: SettingsData = {
   storeWindowTitles: true,
   retentionDays: 0,
   theme: 'light',
-  notificationStatus: 'Windows 알림을 사용할 수 있습니다. 표시되지 않으면 Windows 알림 설정을 확인하세요.',
+  notificationStatus: 'Windows 알림을 사용할 수 있어요. 표시되지 않으면 Windows 알림 설정을 확인하세요.',
   diagnosticInfo: '환경: v0.4.0 (dev)\n데이터: (mock)',
   diagnosticResults: '',
   aiProvider: 'local',
@@ -537,7 +537,7 @@ export async function applyPreset(): Promise<SettingsData> {
 
 export async function runDiagnostics(): Promise<SettingsData> {
   if (hasPywebview()) return window.pywebview!.api.run_diagnostics();
-  return { ...mockSettings, diagnosticResults: '[OK] 모든 항목이 정상입니다.' };
+  return { ...mockSettings, diagnosticResults: '정상 · 모든 항목을 확인했어요.' };
 }
 
 export async function exportCsv(): Promise<{ message: string }> {
@@ -637,7 +637,7 @@ export async function listAiModels(service: string, baseUrl: string): Promise<AI
 
 export async function testAiConnection(): Promise<AITestResult> {
   if (hasPywebview()) return window.pywebview!.api.test_ai_connection();
-  return { ok: true, message: '연결에 성공했습니다.' };
+  return { ok: true, message: '연결에 성공했어요.' };
 }
 
 export async function previewAiRequest(

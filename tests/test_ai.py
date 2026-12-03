@@ -248,11 +248,11 @@ class TestAiRuleSuggestions:
     def test_api_error_is_returned_not_raised(self, ai_api: WebApi) -> None:
         ai_api.store.record(_unclassified("notion.exe", "Notion"), 600)
 
-        with patch("time_manager.ai.complete", side_effect=ai.AIError("API 키가 올바르지 않습니다.")):
+        with patch("time_manager.ai.complete", side_effect=ai.AIError("API 키가 올바르지 않아요.")):
             result = ai_api.get_ai_rule_suggestions()
 
         assert result["items"] == []
-        assert result["error"] == "API 키가 올바르지 않습니다."
+        assert result["error"] == "API 키가 올바르지 않아요."
 
 
 class TestAiCoaching:

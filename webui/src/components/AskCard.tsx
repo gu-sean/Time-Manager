@@ -37,6 +37,12 @@ export default function AskCard({ external }: { external: boolean }) {
     }
   };
 
+  // 내장 분석은 이 PC에서만 계산 → 바로 답함. 외부 AI는 보내기 전에 '질문하기'를 직접 누르게 함
+  const pickExample = (example: string) => {
+    setQuestion(example);
+    if (!external) void ask(example);
+  };
+
   const cancel = () => {
     if (request.cancel()) setNotice({ message: '분석을 취소했어요.', offerBuiltin: external });
   };
@@ -48,8 +54,8 @@ export default function AskCard({ external }: { external: boolean }) {
       </div>
       <div style={{ ...muted, marginBottom: 8, lineHeight: 1.5 }}>
         {external
-          ? '선택한 AI 서버에 질문, 오늘 날짜, 앱·도메인 이름을 보내 질문을 해석해요. 사용 시간은 보내지 않고 이 PC에서 계산합니다.'
-          : '이 PC에서만 처리해요. 내장 분석은 기간(두 기간 비교 가능), 생산적·비생산적, 앱·사이트 이름, 시간대·요일·순위를 묻는 간단한 질문을 이해합니다.'}
+          ? '선택한 AI 서버에 질문, 오늘 날짜, 앱·도메인 이름을 보내 질문을 해석해요. 사용 시간은 보내지 않고 이 PC에서 계산해요.'
+          : '이 PC에서만 처리해요. 내장 분석은 기간(두 기간 비교 가능), 생산적·비생산적, 앱·사이트 이름, 시간대·요일·순위를 묻는 간단한 질문을 이해해요.'}
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
         <input
@@ -75,7 +81,7 @@ export default function AskCard({ external }: { external: boolean }) {
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
         {EXAMPLES.map((example) => (
-          <button key={example} className="tm-btn-small tm-btn-ghost" type="button" onClick={() => setQuestion(example)}>
+          <button key={example} className="tm-btn-small tm-btn-ghost" type="button" onClick={() => pickExample(example)} disabled={request.loading}>
             {example}
           </button>
         ))}

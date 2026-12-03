@@ -10,6 +10,7 @@ import {
 import { useAiRequest } from '../hooks/useAiRequest';
 import { AiFailure, AiPreview, AiProgress } from './AiRequestControls';
 import type { AIRuleSuggestion, AIRuleSuggestionsResult, RuleItem, RuleReapplyPreview, RuleSuggestion, RulesData } from '../types';
+import Icon from './Icon';
 
 const PAGE_SIZE = 20;
 const TYPE_OPTIONS = ['도메인', '앱 이름', '창 제목 키워드'];
@@ -176,14 +177,14 @@ function RuleSuggestions({
         </button>
       </div>
       <div className="tm-note" style={{ marginBottom: 10 }}>
-        최근 자주 쓴 앱·사이트 중 아직 규칙이 없는 항목입니다. 분류를 선택하면 규칙으로 등록됩니다.{' '}
-        {external ? '맞춤 추천을 받으면 앱 이름과 도메인이 선택한 AI 서버로 전송됩니다.' : '맞춤 추천은 이 PC에서만 분석합니다.'}
+        최근 자주 쓴 앱·사이트 중 아직 규칙이 없는 항목이에요. 분류를 선택하면 규칙으로 등록돼요.{' '}
+        {external ? '맞춤 추천을 받으면 앱 이름과 도메인이 선택한 AI 서버로 전송돼요.' : '맞춤 추천은 이 PC에서만 분석해요.'}
         {analysis && ` (${analysis.source})`}
       </div>
       {external && suggestions.length > 0 && <AiPreview load={() => previewAiRequest('suggestions')} />}
       {request.loading && <AiProgress elapsed={request.elapsed} external={external} onCancel={cancel} />}
       {error && <AiFailure message={error} onUseBuiltin={offerBuiltin ? () => recommend(true) : undefined} />}
-      {suggestions.length === 0 && <div className="tm-empty-row">제안할 항목이 없습니다.</div>}
+      {suggestions.length === 0 && <div className="tm-empty-row">제안할 항목이 없어요.</div>}
       {analysis && analysis.skipped > 0 && (
         <div className="tm-note" style={{ marginBottom: 4 }}>
           {analysis.skipped}개 항목은 판단할 근거가 부족해 추천하지 않았어요.
@@ -258,7 +259,7 @@ function RuleSuggestions({
               </button>
             ))}
             <button
-              className={buttonClass('neutral')}
+              className={recommended?.category === 'neutral' ? buttonClass('neutral') : 'tm-btn-small tm-btn-quiet'}
               type="button"
               aria-label={`${s.displayTarget} 중립으로 두고 제안 숨기기`}
               disabled={applyingAll || pending === s.target}
@@ -363,7 +364,7 @@ function RuleReapply({ onApplied }: { onApplied: (message: string) => void }) {
           ))}
           {preview.more > 0 && <div className="tm-settings-help">그 밖의 {preview.more}개 항목도 함께 바뀌어요.</div>}
           <div className="tm-settings-help tm-wide" style={{ marginTop: 8 }}>
-            적용 직전 상태를 자동으로 백업해요. 되돌리려면 개인화의 백업 복원에서 그 파일을 선택하세요(규칙과 설정도 그때로
+            적용 직전 상태를 자동으로 백업해요. 되돌리려면 설정의 백업 복원에서 그 파일을 선택하세요(규칙과 설정도 그때로
             돌아가요).
           </div>
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
@@ -481,7 +482,7 @@ export default function Rules({
         </div>
         {editing && (
           <div className="tm-rule-edit-hint">
-            '{editing.value}' 규칙을 수정하는 중입니다. 값을 바꾸고 저장하세요.
+            '{editing.value}' 규칙을 수정하는 중이에요. 값을 바꾸고 저장하세요.
           </div>
         )}
         {data.error && <div className="tm-rule-error">{data.error}</div>}
@@ -495,7 +496,7 @@ export default function Rules({
           <div className="tm-card-title">등록된 규칙 목록</div>
           <span className="tm-note">전체 {data.total}개</span>
         </div>
-        {data.items.length === 0 && <div className="tm-empty-row">등록된 규칙이 없습니다.</div>}
+        {data.items.length === 0 && <div className="tm-empty-row">등록된 규칙이 없어요.</div>}
         {pageItems.map((rule) => {
           const [bg, fg] = CATEGORY_COLORS[rule.category] ?? CATEGORY_COLORS['중립'];
           const isEditing = editing?.key === rule.key && editing?.value === rule.value;
@@ -505,14 +506,14 @@ export default function Rules({
               key={`${rule.key}:${rule.value}`}
               role="button"
               tabIndex={0}
-              aria-label={`${rule.value} 규칙 수정`}
+              aria-label={`${rule.displayValue ?? rule.value} 규칙 수정`}
               aria-pressed={isEditing}
               onClick={() => startEdit(rule)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startEdit(rule); } }}
             >
               <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--tm-muted)' }} aria-hidden="true">{rule.priority}</span>
               <span className="tm-rule-row-type">{rule.ruleType}</span>
-              <span className="tm-rule-row-value">{rule.value}</span>
+              <span className="tm-rule-row-value" title={rule.value}>{rule.displayValue ?? rule.value}</span>
               <span className="tm-cat-pill" style={{ background: bg, color: fg }}>
                 {rule.category}
               </span>
@@ -520,7 +521,7 @@ export default function Rules({
                 className={`tm-rule-row-delete${confirmDelete === `${rule.key}:${rule.value}` ? ' confirming' : ''}`}
                 type="button"
                 aria-label={
-                  confirmDelete === `${rule.key}:${rule.value}` ? `${rule.value} 규칙 삭제 확인` : `${rule.value} 규칙 삭제`
+                  confirmDelete === `${rule.key}:${rule.value}` ? `${rule.displayValue ?? rule.value} 규칙 삭제 확인` : `${rule.displayValue ?? rule.value} 규칙 삭제`
                 }
                 title="삭제"
                 onBlur={() => setConfirmDelete(null)}
@@ -541,7 +542,7 @@ export default function Rules({
                   onDelete(rule.key, rule.value);
                 }}
               >
-                {confirmDelete === `${rule.key}:${rule.value}` ? '삭제?' : <span aria-hidden="true">🗑</span>}
+                {confirmDelete === `${rule.key}:${rule.value}` ? '삭제?' : <Icon name="trash" size={15} />}
               </button>
             </div>
           );
@@ -570,7 +571,7 @@ export default function Rules({
           </div>
         )}
         <div className="tm-note" style={{ marginTop: 11 }}>
-          규칙을 클릭하면 위 편집기에서 수정할 수 있습니다. 우선순위가 높은 규칙이 먼저 적용됩니다.
+          규칙을 클릭하면 위 편집기에서 수정할 수 있어요. 우선순위가 높은 규칙이 먼저 적용돼요.
         </div>
       </div>
     </div>

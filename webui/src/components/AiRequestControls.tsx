@@ -99,7 +99,7 @@ export function AiPreview({ load }: { load: () => Promise<AIRequestPreview> }) {
           </details>
           <div style={{ ...muted, marginTop: 4, lineHeight: 1.5 }}>
             이 화면을 여는 것만으로는 아무것도 전송되지 않아요. 지금 기록 기준이라 분석할 때는 수치가 달라질 수 있어요.
-            API 키는 위 주소에 인증용으로만 보냅니다.
+            API 키는 위 주소에 인증용으로만 보내요.
           </div>
         </div>
       )}

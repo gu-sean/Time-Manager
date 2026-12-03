@@ -9,21 +9,21 @@ export function useRulesHandlers(
   const handleAddRule = useCallback(async (ruleType: string, category: string, value: string) => {
     const result = await addRule(ruleType, category, value);
     setRules(result);
-    if (!result.error) setToast(`'${value}' 규칙을 추가했습니다.`);
+    if (!result.error) setToast(`'${value}' 규칙을 추가했어요.`);
   }, [setRules, setToast]);
 
   const handleUpdateRule = useCallback(
     async (oldKey: string, oldValue: string, ruleType: string, category: string, value: string) => {
       const result = await updateRule(oldKey, oldValue, ruleType, category, value);
       setRules(result);
-      if (!result.error) setToast(`규칙을 수정했습니다.`);
+      if (!result.error) setToast(`규칙을 수정했어요.`);
     },
     [setRules, setToast],
   );
 
   const handleDeleteRule = useCallback(async (key: string, value: string) => {
     setRules(await deleteRule(key, value));
-    setToast(`'${value}' 규칙을 삭제했습니다.`);
+    setToast(`'${value}' 규칙을 삭제했어요.`);
   }, [setRules, setToast]);
 
   const handleGetRuleSuggestions = useCallback(async (): Promise<RuleSuggestion[]> => {
@@ -33,7 +33,7 @@ export function useRulesHandlers(
   const handleApplyRuleSuggestion = useCallback(async (target: string, category: string) => {
     const result = await applyRuleSuggestion(target, category);
     setRules(result);
-    if (!result.error) setToast(`'${target}' 규칙을 추가했습니다.`);
+    if (!result.error) setToast(`'${target}' 규칙을 추가했어요.`);
     return result;
   }, [setRules, setToast]);
 

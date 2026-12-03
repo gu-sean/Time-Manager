@@ -17,7 +17,7 @@ class DashboardMixin(WebApiBase):
         if hasattr(self.tracker.notifier, "set_enabled"):
             self.tracker.notifier.set_enabled(self.settings.notifications_enabled)
         if self.settings.notifications_enabled and hasattr(self.tracker.notifier, "send"):
-            self.tracker.notifier.send("알림이 켜졌습니다", "목표와 집중 알림을 표시합니다.")
+            self.tracker.notifier.send("알림이 켜졌어요", "목표와 집중 알림을 표시해요.")
         return self.get_dashboard()
 
     def send_focus_notification(self, title: str, body: str) -> None:

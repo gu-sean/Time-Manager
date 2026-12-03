@@ -17,7 +17,7 @@ const NAV_ITEMS: { key: string; icon: IconName; label: string }[] = [
   { key: 'review', icon: 'review', label: '회고' },
   { key: 'rules', icon: 'rules', label: '규칙' },
   { key: 'report', icon: 'report', label: '리포트' },
-  { key: 'settings', icon: 'settings', label: '개인화' },
+  { key: 'settings', icon: 'settings', label: '설정' },
 ];
 
 interface SidebarProps {

@@ -18,7 +18,7 @@ export default function TrendChart({ trend }: { trend: TrendPoint[] }) {
   const { active, pinned, markProps, containerProps } = useChartCursor(trend.length, trend.length, trend.length - 1);
 
   if (trend.length < 2) {
-    return <div className="tm-empty-row">추세를 그리려면 2일 이상의 기록이 필요합니다.</div>;
+    return <div className="tm-empty-row">추세를 그리려면 2일 이상의 기록이 필요해요.</div>;
   }
 
   const first = dayNumber(trend[0].date);

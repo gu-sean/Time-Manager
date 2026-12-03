@@ -79,6 +79,22 @@ def test_the_app_is_started_by_explorer_not_by_the_installer() -> None:
     assert "unchecked" not in line  # "Time Manager 실행" 은 기본 체크 유지
 
 
+def test_the_setup_window_is_not_left_behind_other_windows() -> None:
+    """업데이트 버튼은 설치 프로그램을 실행하고 앱을 바로 종료 → UAC 뒤 다시 열린 설치 창이 다른 창 뒤에 열렸음.
+
+    - 한국어·영어 Windows 에서는 언어 선택 창을 띄우지 않음 (이 창은 [Code] 로 앞으로 가져올 수 없음)
+    - 설치 마법사 창은 처음 보일 때 맨 앞으로 올림
+    """
+    text = (ROOT / "installer" / "TimeManager.iss").read_text(encoding="utf-8-sig")
+    setup = text.split("[Setup]", 1)[1].split("\n[", 1)[0]
+    code = text.split("[Code]", 1)[1]
+
+    assert re.search(r"^ShowLanguageDialog=auto$", setup, re.M)
+    assert not re.search(r"^LanguageDetectionMethod=(?!uilanguage)", setup, re.M)
+    assert "WizardForm.OnShow := @BringWizardToFront;" in code
+    assert "HWND_TOPMOST" in code and "HWND_NOTOPMOST" in code
+
+
 def test_the_version_is_the_same_everywhere() -> None:
     installer = (ROOT / "installer" / "TimeManager.iss").read_text(encoding="utf-8-sig")
     info = (ROOT / "version_info.txt").read_text(encoding="utf-8-sig")

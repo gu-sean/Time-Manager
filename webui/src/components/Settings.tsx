@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { deletePeriod, previewDeletePeriod } from '../api';
 import type { AIModelList, AIProvider, AIService, AISettingsInput, AITestResult, DeletePreview, InstallUpdateResult, SettingsData, TrackingOptions, UpdateInfo } from '../types';
 import Toggle from './Toggle';
+import { formatDuration } from '../time';
 import PresetSection from './PresetSection';
 import type { PresetHandlers } from './PresetSection';
 
@@ -14,7 +15,7 @@ const SETTINGS_TABS: { key: SettingsTab; label: string }[] = [
   { key: 'help', label: '진단 · 도움말' },
 ];
 
-const PERIOD_OPTIONS = ['최근 7일', '최근 30일', '이번 달'];
+const PERIOD_OPTIONS = ['오늘', '최근 7일', '최근 30일', '이번 달'];
 
 interface SettingsProps {
   data: SettingsData;
@@ -102,7 +103,7 @@ function ApiKeyField({
         )}
       </div>
       <div className="tm-settings-help tm-wide" style={{ marginBottom: 10 }}>
-        키는 Windows 자격 증명 관리자에 저장되며, 설정 파일이나 화면에는 다시 표시되지 않습니다.
+        키는 Windows 자격 증명 관리자에 저장되며, 설정 파일이나 화면에는 다시 표시되지 않아요.
       </div>
     </>
   );
@@ -296,7 +297,7 @@ function AiSettingsCard({
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--tm-ink-4)', marginBottom: 12, lineHeight: 1.5 }}>
         기본인 <b>내장 분석</b>은 무료이며 아무것도 전송하지 않아요. 개인 모델을 사용하면
-        <b> 앱 이름·도메인과 집계된 시간 통계</b>가 선택한 서비스의 서버로 전송됩니다. 창 제목과 전체 URL은 보내지 않습니다.
+        <b> 앱 이름·도메인과 집계된 시간 통계</b>가 선택한 서비스의 서버로 전송돼요. 창 제목과 전체 URL은 보내지 않아요.
       </div>
       <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--tm-ok)', marginBottom: 10 }}>현재 사용 중: {activeLabel}</div>
 
@@ -315,8 +316,8 @@ function AiSettingsCard({
 
       {view === 'local' && (
         <div className="tm-settings-help tm-wide">
-          분류 추천은 이 PC의 분류 기록·규칙·직업 프리셋을 학습해 만듭니다. 기록이 적으면 추천이 적게 나오며,
-          확실하지 않은 항목은 추천하지 않아요. 코칭은 통계를 바탕으로 한 분석입니다.
+          분류 추천은 이 PC의 분류 기록·규칙·직업 프리셋을 학습해 만들어요. 기록이 적으면 추천이 적게 나오며,
+          확실하지 않은 항목은 추천하지 않아요. 코칭은 통계를 바탕으로 한 분석이에요.
         </div>
       )}
 
@@ -396,8 +397,8 @@ function AiExclusionCard({
         AI 전송 제외 목록
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--tm-ink-4)', marginBottom: 10, lineHeight: 1.5 }}>
-        여기에 넣은 앱·도메인의 <b>이름</b>은 개인 모델에 보내지 않아요. 도메인은 하위 도메인까지 포함합니다. 해당 사용
-        시간은 분류별 합계 숫자에는 포함돼요. 질문란에 직접 입력한 글은 그대로 전송됩니다. 내장 분석에는 적용하지 않아요.
+        여기에 넣은 앱·도메인의 <b>이름</b>은 개인 모델에 보내지 않아요. 도메인은 하위 도메인까지 포함해요. 해당 사용
+        시간은 분류별 합계 숫자에는 포함돼요. 질문란에 직접 입력한 글은 그대로 전송돼요. 내장 분석에는 적용하지 않아요.
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
         <input
@@ -415,7 +416,7 @@ function AiExclusionCard({
           추가
         </button>
       </div>
-      {entries.length === 0 && <div className="tm-empty-row">제외한 항목이 없습니다.</div>}
+      {entries.length === 0 && <div className="tm-empty-row">제외한 항목이 없어요.</div>}
       {entries.map((entry) => (
         <div key={entry} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid var(--tm-line)' }}>
           <span style={{ flex: 1, fontSize: 12, fontWeight: 700, color: 'var(--tm-ink)', wordBreak: 'break-all' }}>{entry}</span>
@@ -476,6 +477,15 @@ function PeriodDelete({ onDeleted }: { onDeleted: (message: string) => void }) {
       )}
       <div className="tm-settings-help tm-wide">이미 만들어진 백업 파일에 든 기록은 그 파일에 남아요.</div>
     </div>
+  );
+}
+
+/** 분 단위 입력 옆 단위와 환산 (예: "분 · 3시간") */
+function MinutesUnit({ value }: { value: number | '' }) {
+  return (
+    <span className="tm-settings-unit">
+      분{typeof value === 'number' && value >= 60 && <span className="tm-settings-unit-hint"> · {formatDuration(value * 60)}</span>}
+    </span>
   );
 }
 
@@ -602,7 +612,7 @@ export default function Settings({
     try {
       const result = await onInstallUpdate(updateInfo.assetUrl);
       if (!result.started) {
-        setInstallError(result.error || '업데이트 설치를 시작하지 못했습니다.');
+        setInstallError(result.error || '업데이트 설치를 시작하지 못했어요.');
         setInstallingUpdate(false);
       }
     } catch (error) {
@@ -703,31 +713,37 @@ export default function Settings({
       {/* 패널은 계속 마운트: 탭을 바꿔도 저장 안 한 입력 유지 */}
       <div {...panel('general')}>
         <div className="tm-settings-2col">
+        <div className="tm-settings-col">
         <div className="tm-card">
           <div className="tm-card-title" style={{ marginBottom: 15 }}>
             목표 · 근무 시간
           </div>
-          <label className="tm-settings-field-label" htmlFor="daily-goal">일간 생산 목표(분)</label>
-          <div className="tm-settings-field-row">
+          <label className="tm-settings-field-label" htmlFor="daily-goal">일간 생산 목표</label>
+          <div className="tm-settings-field-row tm-settings-inline">
             <input id="daily-goal" className="tm-settings-number-input" type="number" min={1} {...field('dailyGoalMinutes')} />
+            <MinutesUnit value={form.dailyGoalMinutes} />
           </div>
-          <label className="tm-settings-field-label" htmlFor="weekly-goal">주간 생산 목표(분)</label>
-          <div className="tm-settings-field-row">
+          <label className="tm-settings-field-label" htmlFor="weekly-goal">주간 생산 목표</label>
+          <div className="tm-settings-field-row tm-settings-inline">
             <input id="weekly-goal" className="tm-settings-number-input" type="number" min={1} {...field('weeklyGoalMinutes')} />
+            <MinutesUnit value={form.weeklyGoalMinutes} />
           </div>
-          <label className="tm-settings-field-label" htmlFor="unproductive-limit">비생산 상한(분)</label>
-          <div className="tm-settings-field-row">
+          <label className="tm-settings-field-label" htmlFor="unproductive-limit">비생산 상한</label>
+          <div className="tm-settings-field-row tm-settings-inline">
             <input id="unproductive-limit" className="tm-settings-number-input" type="number" min={1} {...field('unproductiveLimitMinutes')} />
+            <MinutesUnit value={form.unproductiveLimitMinutes} />
           </div>
           <div className="tm-settings-help tm-wide">
             알림: 비생산 활동이 쉬지 않고 이만큼 이어질 때(1분 이하의 다른 창 전환은 이어진 것으로 봐요). 코칭: 하루에 쓴
             합계가 이 값을 넘었는지 알려줘요.
           </div>
           <label className="tm-settings-field-label">근무 시간</label>
-          <div className="tm-settings-field-row" style={{ alignItems: 'center' }}>
+          <div className="tm-settings-field-row tm-settings-inline">
             <input className="tm-settings-number-input" type="number" aria-label="근무 시작 시각" min={0} max={23} {...field('workStartHour')} />
-            <span style={{ color: 'var(--tm-muted)' }}>–</span>
+            <span className="tm-settings-unit">시</span>
+            <span className="tm-settings-unit" aria-hidden="true">–</span>
             <input className="tm-settings-number-input" type="number" aria-label="근무 종료 시각" min={1} max={24} {...field('workEndHour')} />
+            <span className="tm-settings-unit">시</span>
           </div>
           <div className="tm-settings-help tm-wide">
             종료 시각에 하루 마무리 알림을 보내요. 시작 시각은 개인 모델 코칭의 참고 정보로만 써요.
@@ -754,7 +770,7 @@ export default function Settings({
         <div className="tm-card">
           <div className="tm-card-title">직업 프리셋</div>
           <div style={{ fontSize: 11.5, color: 'var(--tm-ink-4)', margin: '3px 0 13px' }}>
-            직업을 선택하면 추천 분류 규칙 후보가 표시돼요. 직접 만들거나 복제해서 바꿀 수도 있어요. 적용 전까지는 실제로 분류되지 않습니다.
+            직업을 선택하면 추천 분류 규칙 후보가 표시돼요. 직접 만들거나 복제해서 바꿀 수도 있어요. 적용 전까지는 실제로 분류되지 않아요.
           </div>
           <PresetSection
             data={data}
@@ -764,6 +780,13 @@ export default function Settings({
             onUpdatePreset={onUpdatePreset}
             onDeletePreset={onDeletePreset}
           />
+        </div>
+        </div>
+        <div className="tm-settings-col">
+        <div className="tm-card">
+          <div className="tm-card-title" style={{ marginBottom: 10 }}>
+            앱 설정
+          </div>
           <div className="tm-settings-row" style={{ borderTop: '1px solid var(--tm-line)' }}>
             <div>
               <span className="tm-settings-row-label">목표·집중 알림 표시</span>
@@ -788,6 +811,7 @@ export default function Settings({
           </div>
         </div>
         <TrackingCard data={data} onSave={onSaveTracking} />
+        </div>
         </div>
       </div>
 
@@ -824,16 +848,19 @@ export default function Settings({
             <Toggle label="창 제목 저장" checked={data.storeWindowTitles} onChange={(v) => savePrivacy({ storeWindowTitles: v })} />
           </div>
           <label className="tm-settings-field-label" htmlFor="retention-days" style={{ marginTop: 11 }}>
-            데이터 보존 기간(일, 0=무제한)
+            기록 보관 기간
           </label>
-          <div className="tm-settings-field-row">
-            <input id="retention-days" className="tm-settings-number-input" type="number" min={0} style={{ flex: 'none', width: 90 }} {...field('retentionDays')} />
+          <div className="tm-settings-field-row tm-settings-inline">
+            <input id="retention-days" className="tm-settings-number-input" type="number" min={0} {...field('retentionDays')} />
+            <span className="tm-settings-unit">
+              일{form.retentionDays === 0 && <span className="tm-settings-unit-hint"> · 지우지 않고 계속 보관</span>}
+            </span>
           </div>
           <div className="tm-settings-help tm-wide">
-            0이 아니면, 보존 기간이 지난 기록은 앱을 시작할 때와 켜 둔 채 날짜가 바뀔 때 삭제돼요.
+            0이면 계속 보관해요. 기간을 정하면 그보다 오래된 기록은 앱을 시작할 때와 켜 둔 채 날짜가 바뀔 때 지워져요.
           </div>
           <button className="tm-btn-small tm-btn-primary" type="button" style={{ marginTop: 12 }} onClick={saveRetention}>
-            {confirmRetention ? '오래된 기록 삭제에 동의하고 저장' : '보존 기간 저장'}
+            {confirmRetention ? '오래된 기록 삭제에 동의하고 저장' : '보관 기간 저장'}
           </button>
           {confirmRetention && (
             <div className="tm-rule-error" role="alert" style={{ marginTop: 8, marginBottom: 0 }}>
@@ -847,14 +874,11 @@ export default function Settings({
           <div className="tm-card-title" style={{ marginBottom: 10 }}>
             내보내기 · 백업
           </div>
-          <div className="tm-settings-field-label">활동 기록을 CSV 파일로</div>
+          <label className="tm-settings-field-label" htmlFor="csv-period">활동 기록을 CSV 파일로 (Excel에서 열 수 있어요)</label>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
-            <button className="tm-btn-small tm-btn-ghost" type="button" onClick={onExportCsv}>
-              오늘 CSV
-            </button>
             <select
+              id="csv-period"
               className="tm-select"
-              aria-label="CSV 기간"
               value={csvPeriod}
               onChange={(e) => setCsvPeriod(e.target.value)}
             >
@@ -862,8 +886,12 @@ export default function Settings({
                 <option key={p} value={p}>{p}</option>
               ))}
             </select>
-            <button className="tm-btn-small tm-btn-ghost" type="button" onClick={() => onExportCsvPeriod(csvPeriod)}>
-              기간 CSV 내보내기
+            <button
+              className="tm-btn-small tm-btn-ghost"
+              type="button"
+              onClick={() => (csvPeriod === '오늘' ? onExportCsv() : onExportCsvPeriod(csvPeriod))}
+            >
+              CSV 내보내기
             </button>
           </div>
           <div className="tm-settings-field-label">전체 데이터 백업</div>
@@ -876,7 +904,7 @@ export default function Settings({
             </button>
           </div>
           <div className="tm-settings-help tm-wide">
-            복원하면 활동 기록·규칙·설정이 백업 시점으로 바뀝니다. 복원 직전 상태는 자동으로 따로 보관해요.
+            복원하면 활동 기록·규칙·설정이 백업 시점으로 바뀌어요. 복원 직전 상태는 자동으로 따로 보관해요.
           </div>
         </div>
         </div>
@@ -921,7 +949,7 @@ export default function Settings({
                   )}
                 </div>
               ) : (
-                <span style={{ color: 'var(--tm-ink-4)' }}>최신 버전입니다 (v{updateInfo.current})</span>
+                <span style={{ color: 'var(--tm-ink-4)' }}>최신 버전이에요 (v{updateInfo.current})</span>
               )}
               {installError && (
                 <div style={{ color: 'var(--tm-danger)', marginTop: 6 }}>{installError}</div>

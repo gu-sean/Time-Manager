@@ -71,7 +71,7 @@ class ActivityTrackerTests(unittest.TestCase):
         tracker._update_streak(activity)
 
         self.assertEqual(1, len(notifier.messages))
-        self.assertEqual("집중할 시간입니다", notifier.messages[0][0])
+        self.assertEqual("집중할 시간이에요", notifier.messages[0][0])
 
     def test_productive_alert_uses_korean_message(self) -> None:
         notifier = FakeNotifier()
@@ -88,7 +88,7 @@ class ActivityTrackerTests(unittest.TestCase):
         tracker._update_streak(activity)
         tracker._update_streak(activity)
 
-        self.assertEqual("멋진 집중입니다", notifier.messages[0][0])
+        self.assertEqual("멋진 집중이에요", notifier.messages[0][0])
 
     def test_idle_state_skips_recording(self) -> None:
         store = FakeStore()

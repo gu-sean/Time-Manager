@@ -76,7 +76,7 @@ def test_records_return_to_the_backup(api: WebApi, backup: Path, later_records: 
 
     result = _restore(api, backup)
 
-    assert "복원했습니다" in result["message"]
+    assert "복원했어요" in result["message"]
     assert _apps(api) == IN_BACKUP
     assert [row["label"] for row in api.get_inbox()["records"]] != []
     assert result["dailyGoalMinutes"] == 111
@@ -174,7 +174,7 @@ def test_a_broken_backup_changes_nothing(api: WebApi, backup: Path, tmp_path: Pa
 
     result = _restore(api, _tampered(backup, tmp_path / "broken.tmbak", **changes))
 
-    assert "복원하지 못했습니다" in result["message"]
+    assert "복원하지 못했어요" in result["message"]
     assert "dailyGoalMinutes" not in result  # UI 가 복원 성공으로 처리하면 안 됨
     assert _apps(api) == [*IN_BACKUP, "later.exe"]
     assert api.rules_path.read_bytes() == rules_before
@@ -185,4 +185,4 @@ def test_a_file_that_is_not_a_backup_is_reported(api: WebApi, tmp_path: Path) ->
     junk = tmp_path / "junk.tmbak"
     junk.write_bytes(b"junk")
 
-    assert "복원하지 못했습니다" in _restore(api, junk)["message"]
+    assert "복원하지 못했어요" in _restore(api, junk)["message"]

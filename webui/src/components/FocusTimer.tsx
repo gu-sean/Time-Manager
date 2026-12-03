@@ -70,7 +70,7 @@ export default function FocusTimer({ summary, viewingToday = true }: { summary?:
       </div>
 
       {summary && summary.count > 0 && (
-        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border, #EEE9E0)', fontSize: 11.5, color: 'var(--tm-ink-4)', textAlign: 'center' }}>
+        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--tm-line)', fontSize: 11.5, color: 'var(--tm-ink-4)', textAlign: 'center' }}>
           {viewingToday ? '오늘' : '이 날'} 25분+ 집중 구간 <strong style={{ color: 'var(--tm-ok)' }}>{summary.count}개</strong>
           {summary.totalTime && <> · <strong style={{ color: 'var(--tm-ok)' }}>{summary.totalTime}</strong></>}
         </div>

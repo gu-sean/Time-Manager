@@ -287,7 +287,7 @@ class TestFailedWrites:
         with patch.object(WebApi, "_save_dialog", return_value=folder):
             message = export(api)["message"]
 
-        assert "저장하지 못했습니다" in message
+        assert "저장하지 못했어요" in message
 
 
 # -- UI 에서 온 예상 밖 입력 -----------------------------------------------------------

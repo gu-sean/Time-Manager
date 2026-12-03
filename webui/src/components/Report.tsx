@@ -187,7 +187,7 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
             <span>생산적</span>
             <span style={{ textAlign: 'right' }}>점수</span>
           </div>
-          {data.daily.length === 0 && <div className="tm-empty-row">기록된 데이터가 없습니다.</div>}
+          {data.daily.length === 0 && <div className="tm-empty-row">아직 기록이 없어요.</div>}
           {pageRows.map((row) => (
             <div className="tm-daily-table-row" key={row.day}>
               <span style={{ fontWeight: 700, color: 'var(--tm-ink)' }}>{shortDate(row.day)}</span>
@@ -225,7 +225,7 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
           <div className="tm-card-title" style={{ marginBottom: 13 }}>
             많이 쓴 활동
           </div>
-          {data.topActivities.length === 0 && <div className="tm-empty-row">기록된 데이터가 없습니다.</div>}
+          {data.topActivities.length === 0 && <div className="tm-empty-row">아직 기록이 없어요.</div>}
           {data.topActivities.map((row) => (
             <div className="tm-top-activity-row" key={row.name}>
               <div className="tm-top-activity-head">

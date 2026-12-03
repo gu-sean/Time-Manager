@@ -69,20 +69,20 @@ class WindowsNotifier(Notifier):
         except ImportError:
             return {
                 "available": False,
-                "message": "Windows 알림 모듈을 찾을 수 없어 알림을 표시할 수 없습니다.",
+                "message": "Windows 알림 모듈을 찾을 수 없어 알림을 표시할 수 없어요.",
             }
         if self.last_error:
             return {"available": False, "message": f"최근 알림 표시 실패: {self.last_error}"}
         return {
             "available": True,
-            "message": "Windows 알림을 사용할 수 있습니다. 표시되지 않으면 Windows 알림 설정을 확인하세요.",
+            "message": "Windows 알림을 사용할 수 있어요. 표시되지 않으면 Windows 알림 설정을 확인하세요.",
         }
 
     def send(self, title: str, message: str) -> None:
         try:
             from winotify import Notification
         except ImportError:
-            self.last_error = "winotify가 설치되어 있지 않습니다."
+            self.last_error = "winotify가 설치되어 있지 않아요."
             return
 
         try:
@@ -90,7 +90,7 @@ class WindowsNotifier(Notifier):
             toast.show()
             self.last_error = None
         except Exception:
-            self.last_error = "Windows가 알림 요청을 거부했습니다."
+            self.last_error = "Windows가 알림 요청을 거부했어요."
             return
 
 
@@ -106,10 +106,10 @@ class RecordingNotifier(Notifier):
 
     def status(self) -> dict[str, object]:
         if not self.enabled:
-            return {"available": True, "message": "앱 알림이 꺼져 있습니다."}
+            return {"available": True, "message": "앱 알림이 꺼져 있어요."}
         if hasattr(self.delegate, "status"):
             return self.delegate.status()
-        return {"available": True, "message": "앱 알림이 켜져 있습니다."}
+        return {"available": True, "message": "앱 알림이 켜져 있어요."}
 
     def send(self, title: str, message: str) -> None:
         if not self.enabled:

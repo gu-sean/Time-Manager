@@ -183,3 +183,13 @@ def test_saving_the_goal_applies_to_the_running_tracker(api):
     values = {**api.get_settings(), "dailyGoalMinutes": 240, "weeklyGoalMinutes": 1200}
     api.save_settings(values)
     assert api.tracker.daily_goal_seconds == 240 * 60
+
+
+def test_rule_list_shows_app_names_without_exe_but_edits_the_real_value(api):
+    """목록에는 화면용 이름, 편집·삭제에는 실제 값 (예: 기본 규칙 TimeManager.exe)."""
+    api.add_rule("앱 이름", "생산적", "Code.exe")
+    api.add_rule("도메인", "비생산적", "youtube.com")
+
+    shown = {item["value"]: item["displayValue"] for item in api.get_rules()["items"]}
+
+    assert shown == {"Code.exe": "Code", "youtube.com": "youtube.com"}

@@ -50,14 +50,14 @@ class SettingsMixin(WebApiBase):
 
     def _notification_status_text(self) -> str:
         if not self.settings.notifications_enabled:
-            return "앱 알림이 꺼져 있습니다."
+            return "앱 알림이 꺼져 있어요."
         notifier = getattr(self.tracker, "notifier", None)
         if notifier and hasattr(notifier, "status"):
             status = notifier.status()
             message = status.get("message") if isinstance(status, dict) else None
             if message:
                 return str(message)
-        return "앱 알림이 켜져 있습니다. 표시되지 않으면 Windows 알림 설정을 확인하세요."
+        return "앱 알림이 켜져 있어요. 표시되지 않으면 Windows 알림 설정을 확인하세요."
 
     def _diagnostic_info_text(self) -> str:
         settings_path = self.settings_store.path if self.settings_store else "없음"
@@ -84,13 +84,13 @@ class SettingsMixin(WebApiBase):
         except (ValueError, TypeError, KeyError):
             return {**self.get_settings(), "error": "값을 숫자로 입력해주세요."}
         if min(daily_goal, weekly_goal, unproductive_limit) < 1:
-            return {**self.get_settings(), "error": "목표와 상한은 1분 이상이어야 합니다."}
+            return {**self.get_settings(), "error": "목표와 상한은 1분 이상이어야 해요."}
         if weekly_goal < daily_goal:
             return {**self.get_settings(), "error": "주간 생산 목표는 일간 목표 이상으로 설정해주세요."}
         if not 0 <= start_hour <= 23 or not 1 <= end_hour <= 24 or start_hour >= end_hour:
             return {**self.get_settings(), "error": "근무 시간을 0~24 사이로, 종료가 시작보다 늦게 입력해주세요."}
         if retention_days < 0:
-            return {**self.get_settings(), "error": "데이터 보존 기간은 0 이상이어야 합니다."}
+            return {**self.get_settings(), "error": "데이터 보존 기간은 0 이상이어야 해요."}
         goal_weekdays = self.settings.goal_weekdays
         if "goalWeekdays" in payload:
             raw = payload["goalWeekdays"]
@@ -177,7 +177,7 @@ class SettingsMixin(WebApiBase):
 
         log_path = self.store.db_path.parent / "time-manager.log"
         if not log_path.exists():
-            return {"message": "로그 파일이 없습니다."}
+            return {"message": "로그 파일이 없어요."}
         desktop = Path.home() / "Desktop"
         if not desktop.exists():
             desktop = Path.home() / "Documents"
@@ -185,7 +185,7 @@ class SettingsMixin(WebApiBase):
         dest = desktop / f"time-manager-log-{stamp}.txt"
         try:
             shutil.copy2(log_path, dest)
-            return {"message": f"로그를 저장했습니다: {dest.name}"}
+            return {"message": f"로그를 저장했어요: {dest.name}"}
         except OSError as exc:
             _log.warning("log export failed: %s", exc)
             return {"message": "로그를 저장하지 못했어요. 바탕 화면에 쓸 수 있는지 확인하세요."}
@@ -215,4 +215,4 @@ class SettingsMixin(WebApiBase):
         for result in results:
             lines.append(f"{_STATUS_LABELS[result.status]} · {_CHECK_LABELS.get(result.name, result.name)}: {result.message}")
             lines.append(f"    {result.path}")
-        return {**self.get_settings(), "diagnosticResults": "\n".join(lines) if lines else "문제가 없습니다."}
+        return {**self.get_settings(), "diagnosticResults": "\n".join(lines) if lines else "문제가 없어요."}

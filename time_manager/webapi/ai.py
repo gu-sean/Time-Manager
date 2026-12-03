@@ -24,7 +24,7 @@ _MAX_PENDING_TOKENS = 50
 _token_lock = threading.Lock()
 _log = logging.getLogger(__name__)
 _BUILTIN_LABEL = "내장 분석"
-_NOT_ENOUGH_ACTIVITY = "분석할 활동 기록이 아직 부족합니다."
+_NOT_ENOUGH_ACTIVITY = "분석할 활동 기록이 아직 부족해요."
 
 
 class AIMixin(WebApiBase):
@@ -95,7 +95,7 @@ class AIMixin(WebApiBase):
         self, provider: str, service_id: str = "", model: str = "", base_url: str = ""
     ) -> dict[str, Any]:
         if provider not in _ai.PROVIDER_IDS:
-            return self._ai_settings_error("지원하지 않는 분석 방식입니다.")
+            return self._ai_settings_error("지원하지 않는 분석 방식이에요.")
         if provider == _ai.PROVIDER_LOCAL:
             self.settings.ai_provider = provider
             self.settings_store.save(self.settings)
@@ -103,7 +103,7 @@ class AIMixin(WebApiBase):
 
         service = _ai.SERVICES.get(service_id)
         if service is None:
-            return self._ai_settings_error("지원하지 않는 서비스입니다.")
+            return self._ai_settings_error("지원하지 않는 서비스예요.")
         try:
             url = _ai.resolve_base_url(service_id, base_url)
         except _ai.AIError as exc:
@@ -122,10 +122,10 @@ class AIMixin(WebApiBase):
     def set_ai_api_key(self, service_id: str, api_key: str, base_url: str = "") -> dict[str, Any]:
         service = _ai.SERVICES.get(service_id)
         if service is None:
-            return self._ai_settings_error("지원하지 않는 서비스입니다.")
+            return self._ai_settings_error("지원하지 않는 서비스예요.")
         key = (api_key or "").strip()
         if len(key) < service.min_key_length or any(ch.isspace() for ch in key):
-            return self._ai_settings_error("API 키 형식이 올바르지 않습니다.")
+            return self._ai_settings_error("API 키 형식이 올바르지 않아요.")
         try:
             url = _ai.resolve_base_url(service_id, base_url)
             model, saved_url = self._ai_service_config(service_id)
@@ -143,7 +143,7 @@ class AIMixin(WebApiBase):
     def clear_ai_api_key(self, service_id: str, base_url: str = "") -> dict[str, Any]:
         service = _ai.SERVICES.get(service_id)
         if service is None:
-            return self._ai_settings_error("지원하지 않는 서비스입니다.")
+            return self._ai_settings_error("지원하지 않는 서비스예요.")
         try:
             url = _ai.resolve_base_url(service_id, base_url)
         except _ai.AIError as exc:
@@ -157,7 +157,7 @@ class AIMixin(WebApiBase):
     def list_ai_models(self, service_id: str, base_url: str = "") -> dict[str, Any]:
         service = _ai.SERVICES.get(service_id)
         if service is None:
-            return {"models": [], "error": "지원하지 않는 서비스입니다."}
+            return {"models": [], "error": "지원하지 않는 서비스예요."}
         try:
             url = _ai.resolve_base_url(service_id, base_url)
             api_key = self._ai_keys.get(_ai.key_account(service_id, url))
@@ -170,12 +170,12 @@ class AIMixin(WebApiBase):
 
     def test_ai_connection(self) -> dict[str, Any]:
         if self.settings.ai_provider == _ai.PROVIDER_LOCAL:
-            return {"ok": True, "message": "내장 분석은 연결이 필요 없습니다."}
+            return {"ok": True, "message": "내장 분석은 연결이 필요 없어요."}
         try:
             self._ai_complete("Reply with the single word: OK", "ping", max_tokens=1024)
         except _ai.AIError as exc:
             return {"ok": False, "message": str(exc)}
-        return {"ok": True, "message": "연결에 성공했습니다."}
+        return {"ok": True, "message": "연결에 성공했어요."}
 
     # -- 분류 추천 ----------------------------------------------------------------
 
@@ -343,11 +343,11 @@ class AIMixin(WebApiBase):
     @staticmethod
     def _coaching_period(scope: str, date_iso: str | None) -> tuple[date, date]:
         if scope not in {"day", "week"}:
-            raise ValueError("분석 범위가 올바르지 않습니다.")
+            raise ValueError("분석 범위가 올바르지 않아요.")
         try:
             anchor = _clamp_day(date.fromisoformat(date_iso)) if date_iso else date.today()
         except (TypeError, ValueError) as exc:
-            raise ValueError("날짜 형식이 올바르지 않습니다.") from exc
+            raise ValueError("날짜 형식이 올바르지 않아요.") from exc
         return anchor - timedelta(days=6 if scope == "week" else 0), anchor
 
     @staticmethod
@@ -365,11 +365,11 @@ class AIMixin(WebApiBase):
         """
         preview = {"serviceLabel": "", "url": "", "model": "", "instructions": "", "data": "", "error": ""}
         if self.settings.ai_provider != _ai.PROVIDER_MODEL:
-            return {**preview, "error": "내장 분석은 아무것도 전송하지 않습니다."}
+            return {**preview, "error": "내장 분석은 아무것도 전송하지 않아요."}
         if kind == "suggestions":
             targets = self._sendable([row.label for row in self._unclassified_targets(14, 12)])
             if not targets:
-                return {**preview, "error": "분류할 항목이 없어 아무것도 보내지 않습니다."}
+                return {**preview, "error": "분류할 항목이 없어 아무것도 보내지 않아요."}
             system, message = _ai.CLASSIFY_SYSTEM, self._classification_message(targets)
         elif kind == "coaching":
             try:
@@ -378,7 +378,7 @@ class AIMixin(WebApiBase):
                 return {**preview, "error": str(exc)}
             payload = self._coaching_payload(scope, start_day, anchor, external=True)
             if payload["totalMinutes"] * 60 < _MIN_ACTIVITY_SECONDS:
-                return {**preview, "error": f"{_NOT_ENOUGH_ACTIVITY} 아무것도 보내지 않습니다."}
+                return {**preview, "error": f"{_NOT_ENOUGH_ACTIVITY} 아무것도 보내지 않아요."}
             system, message = _ai.COACHING_SYSTEM, self._coaching_message(payload)
         elif kind == "question":
             text = " ".join(str(question or "").split())
@@ -387,7 +387,7 @@ class AIMixin(WebApiBase):
                 return {**preview, "error": problem}
             system, message = _ai.ASK_SYSTEM, self._ask_message(text, self._ask_target_names(external=True))
         else:
-            return {**preview, "error": "알 수 없는 요청입니다."}
+            return {**preview, "error": "알 수 없는 요청이에요."}
 
         service = _ai.SERVICES[self.settings.ai_service]
         model, base_url = self._ai_service_config(service.id)
@@ -522,7 +522,7 @@ class AIMixin(WebApiBase):
     def _ai_complete(self, system: str, user: str, *, max_tokens: int, request_id: str = "") -> str:
         """사용자가 선택한 모델 호출."""
         if self.settings.ai_provider != _ai.PROVIDER_MODEL:
-            raise _ai.AIError("개인 모델이 선택되어 있지 않습니다.")
+            raise _ai.AIError("개인 모델이 선택되어 있지 않아요.")
         service = _ai.SERVICES[self.settings.ai_service]
         model, saved_url = self._ai_service_config(service.id)
         url = _ai.resolve_base_url(service.id, saved_url)

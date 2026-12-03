@@ -109,7 +109,7 @@ class ActivityTracker:
         self._stop_event.set()
         if self._thread:
             self._thread.join(timeout=self.poll_seconds + 1)
-        self._emit_status("기록을 중지했습니다.")
+        self._emit_status("기록을 중지했어요.")
 
     def pause(self, minutes: int | None = None) -> None:
         """``minutes`` 를 주면 그 뒤에 저절로 다시 기록."""
@@ -117,7 +117,7 @@ class ActivityTracker:
         self._paused_event.set()
         self._reset_streak()
         self._unattended_seconds = 0
-        self._emit_status("기록을 일시정지했습니다.")
+        self._emit_status("기록을 일시정지했어요.")
 
     def resume(self) -> None:
         self._resume_at = None
@@ -169,7 +169,7 @@ class ActivityTracker:
             return ""
         return (
             "활동을 기록하지 못하고 있어요. 디스크 공간과 데이터 폴더 권한을 확인하세요. "
-            "계속 다시 시도합니다."
+            "계속 다시 시도해요."
         )
 
     def _tick(self) -> None:
@@ -182,7 +182,7 @@ class ActivityTracker:
         target, media = self._check_media(idle_seconds)
         if idle_seconds >= self.idle_threshold_seconds and not media:
             if not self._idle_status_sent:
-                self._emit_status(f"자리 비움 감지({idle_seconds // 60}분). 기록을 잠시 멈췄습니다.")
+                self._emit_status(f"자리 비움 감지({idle_seconds // 60}분). 기록을 잠시 멈췄어요.")
                 self._idle_status_sent = True
                 self._trim_unattended()
             self._unattended_seconds = 0
@@ -190,7 +190,7 @@ class ActivityTracker:
             return
 
         if self._idle_status_sent:
-            self._emit_status("활동이 다시 감지되었습니다. 실시간 기록 중")
+            self._emit_status("활동이 다시 감지되었어요. 실시간 기록 중")
             self._idle_status_sent = False
 
         target = target or self._safe_active_target()
@@ -312,8 +312,8 @@ class ActivityTracker:
         if category == Category.UNPRODUCTIVE and self._streak_seconds >= self.unproductive_alert_seconds:
             minutes = self.unproductive_alert_seconds // 60
             self.notifier.send(
-                "집중할 시간입니다",
-                f"비생산적인 활동이 {minutes}분 동안 이어졌습니다. 이제 다시 몰입해볼까요?",
+                "집중할 시간이에요",
+                f"비생산적인 활동이 {minutes}분 동안 이어졌어요. 이제 다시 몰입해볼까요?",
             )
             self._streak_alert_sent = True
         elif category == Category.PRODUCTIVE and self._streak_seconds >= self.productive_alert_seconds:
@@ -321,8 +321,8 @@ class ActivityTracker:
             hours, mins = divmod(minutes, 60)
             label = f"{hours}시간" if mins == 0 else f"{hours}시간 {mins}분" if hours else f"{mins}분"
             self.notifier.send(
-                "멋진 집중입니다",
-                f"생산적인 시간이 {label} 동안 이어졌습니다. 잠깐 스트레칭하고 다시 가도 좋습니다.",
+                "멋진 집중이에요",
+                f"생산적인 시간이 {label} 동안 이어졌어요. 잠깐 스트레칭하고 다시 가도 좋아요.",
             )
             self._streak_alert_sent = True
 
@@ -342,7 +342,7 @@ class ActivityTracker:
             return
         hours, minutes = divmod(goal // 60, 60)
         label = " ".join(part for part in (f"{hours}시간" if hours else "", f"{minutes}분" if minutes else "") if part)
-        self.notifier.send("오늘 목표를 달성했어요", f"생산 시간 {label or '1분 미만'}을 채웠습니다.")
+        self.notifier.send("오늘 목표를 달성했어요", f"생산 시간 {label or '1분 미만'}을 채웠어요.")
         self._goal_notified_day = today
 
     def _maybe_focus_alert(self, activity: ClassifiedActivity) -> None:

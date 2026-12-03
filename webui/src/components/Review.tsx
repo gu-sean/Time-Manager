@@ -25,7 +25,7 @@ function StatGroupCard({
       </span>
       <div className="tm-review-card-title">{title}</div>
       {group.empty ? (
-        <div className="tm-empty-row">{group.note || '기록된 데이터가 없습니다.'}</div>
+        <div className="tm-empty-row">{group.note || '아직 기록이 없어요.'}</div>
       ) : (
         <>
           <div className="tm-review-stat-grid">
@@ -108,7 +108,7 @@ function AiCoachingCard({ external, dateIso, onGetCoaching }: AiCoachingCardProp
         <div className="tm-note">
           {external
             ? '선택한 AI 서버로 집계된 시간 통계와 앱·도메인 이름만 전송해 코칭을 만들어요.'
-            : '이 PC의 기록 통계로 코칭을 만들어요. 아무것도 전송하지 않습니다.'}
+            : '이 PC의 기록 통계로 코칭을 만들어요. 아무것도 전송하지 않아요.'}
         </div>
       )}
       {external && (
@@ -158,9 +158,11 @@ interface ReviewProps {
   external: boolean;
   dateIso: string;
   onGetCoaching: AiCoachingCardProps['onGetCoaching'];
+  /** 정리가 필요한 기록을 고치러 정리함으로 */
+  onOpenInbox?: () => void;
 }
 
-export default function Review({ data, external, dateIso, onGetCoaching }: ReviewProps) {
+export default function Review({ data, external, dateIso, onGetCoaching, onOpenInbox }: ReviewProps) {
   const { composition, highlights, suggestion, flow, focus } = data;
   return (
     <div className="tm-page">
@@ -170,7 +172,7 @@ export default function Review({ data, external, dateIso, onGetCoaching }: Revie
           <div className="tm-composition-meta">총 {composition.total}</div>
         </div>
         {composition.segments.length === 0 ? (
-          <div className="tm-empty-row">기록된 데이터가 없습니다.</div>
+          <div className="tm-empty-row">아직 기록이 없어요.</div>
         ) : (
           <>
             <div className="tm-composition-bar">
@@ -210,6 +212,11 @@ export default function Review({ data, external, dateIso, onGetCoaching }: Revie
               <div className="tm-review-highlight-time" style={{ color: `color-mix(in srgb, ${h.color} 60%, var(--tm-ink))` }}>
                 {h.time}
               </div>
+            )}
+            {h.tag === '정리' && !h.empty && onOpenInbox && (
+              <button className="tm-link-btn" type="button" onClick={onOpenInbox}>
+                정리함에서 분류하기 →
+              </button>
             )}
           </div>
         ))}

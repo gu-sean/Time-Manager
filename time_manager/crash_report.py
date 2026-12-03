@@ -29,7 +29,7 @@ def _log_tail(log_path: Path, lines: int = _LOG_TAIL_LINES) -> str:
         content = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
         return "\n".join(content[-lines:])
     except OSError:
-        return "(로그 파일을 읽을 수 없습니다)"
+        return "(로그 파일을 읽을 수 없어요)"
 
 
 def build_crash_report(exc: BaseException, data_dir: Path) -> str:
@@ -59,9 +59,9 @@ def _copy_to_clipboard(text: str) -> bool:
 
 def _notify_user(copied: bool) -> None:
     message = (
-        "예기치 못한 오류로 앱이 종료됩니다.\n\n"
-        + ("진단 정보를 클립보드에 복사했습니다. " if copied else "")
-        + "잠시 후 열리는 문제 신고 페이지에 붙여넣어 알려주시면 큰 도움이 됩니다."
+        "예기치 못한 오류로 앱이 종료돼요.\n\n"
+        + ("진단 정보를 클립보드에 복사했어요. " if copied else "")
+        + "잠시 후 열리는 문제 신고 페이지에 붙여넣어 알려주시면 큰 도움이 돼요."
     )
     try:
         ctypes.windll.user32.MessageBoxW(None, message, "시간 관리 매니저 오류", 0x30)
