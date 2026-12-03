@@ -152,7 +152,10 @@ python main.py
 
 ```powershell
 pip install pytest
-python -m pytest
+python -m pytest              # 앱 로직 (활동 추적, 저장, 암호화, 분석)
+
+cd webui
+npm test                      # 화면 로직 (집중 타이머, 시간 표시, AI 요청 취소, 삭제 되돌리기)
 ```
 
 ### 설치 파일 만들기
@@ -180,7 +183,7 @@ python -m PyInstaller --noconfirm --clean time_manager_webview.spec
 | 저장·보안 | SQLite, cryptography (Fernet), keyring |
 | Windows 연동 | Win32 API, uiautomation, winotify |
 | AI | 자체 나이브 베이즈 분류기, Anthropic SDK, OpenAI 호환 API |
-| 테스트·배포 | pytest, PyInstaller, Inno Setup |
+| 테스트·배포 | pytest, Vitest, React Testing Library, GitHub Actions, PyInstaller, Inno Setup |
 
 ## 프로젝트 구조
 

@@ -59,6 +59,7 @@ jobs:
         run: |
           npm ci
           npm run lint
+          npm test
           npm run build
 
       - name: 라이브러리 설치
