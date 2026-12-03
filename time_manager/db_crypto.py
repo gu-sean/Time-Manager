@@ -139,8 +139,49 @@ def _set_aside_unreadable(enc_path: Path) -> None:
     os.replace(enc_path, kept)
     notices.add(
         "이전 활동 기록의 암호를 풀지 못해 새 기록으로 시작했어요. 기존 기록은 삭제하지 않고 "
-        f"'{kept}' 파일로 보관했어요."
+        f"데이터 폴더에 '{kept.name}'(으)로 보관했어요."
     )
+
+
+def set_aside_if_not_a_database(db_path: Path) -> bool:
+    """기록 파일이 SQLite 가 아니거나 손상됐으면 다른 이름으로 옮기고 새 기록으로 시작하게 함.
+
+    - 그대로 두면 앱이 시작하지 못함 (디스크 오류, 중간에 끊긴 쓰기 등)
+    - 파일은 지우지 않고 보관, 사용자에게 알림
+    - 옮겼으면 True. 옮기지 못하면 예외 → 앱 시작 중단 (덮어쓰지 않음)
+    """
+    if not db_path.exists():
+        return False
+    if _looks_like_sqlite(db_path) and _passes_quick_check(db_path):
+        return False
+    stamp = f"{datetime.now():%Y%m%d-%H%M%S-%f}"
+    kept = db_path.with_name(f"{db_path.name}.damaged-{stamp}")
+    os.replace(db_path, kept)
+    for suffix in ("-wal", "-shm"):
+        sidecar = Path(f"{db_path}{suffix}")
+        if sidecar.exists():
+            os.replace(sidecar, sidecar.with_name(f"{kept.name}{suffix}"))
+    _log.error("activity database is damaged — set aside as %s", kept.name)
+    notices.add(
+        "활동 기록 파일이 손상되어 새 기록으로 시작했어요. 기존 파일은 삭제하지 않고 "
+        f"데이터 폴더에 '{kept.name}'(으)로 보관했어요."
+    )
+    return True
+
+
+def _passes_quick_check(db_path: Path) -> bool:
+    """손상이 분명할 때만 False. 잠김·권한 같은 일시적인 문제는 손상으로 보지 않음 (멀쩡한 기록을 옮기지 않게)."""
+    try:
+        connection = sqlite3.connect(db_path, timeout=5)
+        try:
+            return connection.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        finally:
+            connection.close()
+    except sqlite3.OperationalError as exc:  # 잠김, 열 수 없음 등: 판단하지 않고 그대로 둠
+        _log.warning("could not check the activity database: %s", exc)
+        return True
+    except sqlite3.DatabaseError:  # "file is not a database", "database disk image is malformed"
+        return False
 
 
 def _merge_wal(db_path: Path) -> None:

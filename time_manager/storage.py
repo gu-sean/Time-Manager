@@ -389,7 +389,9 @@ class ActivityStore:
         category: Category | None = None,
         days: int = 7,
         limit: int = 200,
+        also: tuple[str, ...] = (),
     ) -> list[RecentRow]:
+        """``also``: 검색어와 같은 뜻의 다른 이름 (예: 유튜브 → youtube). 어느 것이든 들어 있으면 찾음."""
         end_day = date.today()
         start_day = end_day - timedelta(days=max(0, days - 1))
         start, end = self._period_bounds(start_day, end_day)
@@ -402,13 +404,16 @@ class ActivityStore:
                 AND deleted_at IS NULL
             """
         ]
-        if query.strip():
-            escaped = query.strip().lower().replace("!", "!!").replace("%", "!%").replace("_", "!_")
-            like = f"%{escaped}%"
-            sql_parts.append(
-                "    AND (LOWER(app_name) LIKE ? ESCAPE '!' OR LOWER(window_title) LIKE ? ESCAPE '!' OR LOWER(COALESCE(url, '')) LIKE ? ESCAPE '!')"
-            )
-            params += [like, like, like]
+        terms = [term.strip().lower() for term in (query, *also) if term.strip()] if query.strip() else []
+        if terms:
+            matches = []
+            for term in dict.fromkeys(terms):
+                like = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+                matches.append(
+                    "LOWER(app_name) LIKE ? ESCAPE '!' OR LOWER(window_title) LIKE ? ESCAPE '!' OR LOWER(COALESCE(url, '')) LIKE ? ESCAPE '!'"
+                )
+                params += [like, like, like]
+            sql_parts.append("    AND (" + " OR ".join(matches) + ")")
         if category:
             sql_parts.append("    AND category = ?")
             params.append(category.value)

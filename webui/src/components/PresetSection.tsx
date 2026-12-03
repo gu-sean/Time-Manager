@@ -4,7 +4,7 @@ import type { PresetItem, PresetOption, SettingsData } from '../types';
 const NAME_LENGTH = 30;
 const KINDS = [
   { value: 'domains', label: '도메인', placeholder: '예: company.com' },
-  { value: 'apps', label: '앱 이름', placeholder: '예: slack.exe' },
+  { value: 'apps', label: '앱 이름', placeholder: '예: Slack' },
   { value: 'title_keywords', label: '창 제목 키워드', placeholder: '예: 회의록' },
 ];
 const SIDES = [

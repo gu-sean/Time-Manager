@@ -54,8 +54,8 @@ export default function AskCard({ external }: { external: boolean }) {
       </div>
       <div style={{ ...muted, marginBottom: 8, lineHeight: 1.5 }}>
         {external
-          ? '선택한 AI 서버에 질문, 오늘 날짜, 앱·도메인 이름을 보내 질문을 해석해요. 사용 시간은 보내지 않고 이 PC에서 계산해요.'
-          : '이 PC에서만 처리해요. 내장 분석은 기간(두 기간 비교 가능), 생산적·비생산적, 앱·사이트 이름, 시간대·요일·순위를 묻는 간단한 질문을 이해해요.'}
+          ? '질문과 앱·사이트 이름만 AI 서버에 보내 해석하고, 시간은 이 PC에서 계산해요.'
+          : '이 PC에서만 계산해요. 기간·분류·앱 이름으로 물어보세요.'}
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
         <input

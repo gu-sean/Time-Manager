@@ -6,6 +6,7 @@ from typing import Callable
 
 import webview
 
+from time_manager.navigation_guard import guard as guard_navigation
 from time_manager.paths import bundled_root
 from time_manager.settings import SettingsStore
 from time_manager.single_instance import WINDOW_TITLE, Instance
@@ -72,6 +73,9 @@ def run_webview(
     )
     api._quit_handler = tray.quit
     window.events.before_show += tray.attach
+    # 앱 화면 밖으로 이동 금지: 다른 페이지가 앱 기능을 쓰지 못하게 (navigation_guard.py)
+    app_prefix = index_path.parent.as_uri() + "/"
+    window.events.before_show += lambda: guard_navigation(window, app_prefix)
 
     def on_started() -> None:
         tray.start()

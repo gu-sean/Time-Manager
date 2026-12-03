@@ -177,8 +177,8 @@ function RuleSuggestions({
         </button>
       </div>
       <div className="tm-note" style={{ marginBottom: 10 }}>
-        최근 자주 쓴 앱·사이트 중 아직 규칙이 없는 항목이에요. 분류를 선택하면 규칙으로 등록돼요.{' '}
-        {external ? '맞춤 추천을 받으면 앱 이름과 도메인이 선택한 AI 서버로 전송돼요.' : '맞춤 추천은 이 PC에서만 분석해요.'}
+        자주 쓴 앱·사이트 중 규칙이 없는 것이에요. 분류를 누르면 규칙이 돼요.{' '}
+        {external && '맞춤 추천을 받으면 앱·사이트 이름이 AI 서버로 보내져요.'}
         {analysis && ` (${analysis.source})`}
       </div>
       {external && suggestions.length > 0 && <AiPreview load={() => previewAiRequest('suggestions')} />}
@@ -337,7 +337,7 @@ function RuleReapply({ onApplied }: { onApplied: (message: string) => void }) {
         </button>
       </div>
       <div className="tm-settings-help tm-wide">
-        지금 규칙에 맞는 지난 기록의 분류를 바꿔요. 직접 바꾼 분류와 맞는 규칙이 없는 기록은 그대로 둬요.
+        지금 규칙으로 지난 기록의 분류를 다시 맞춰요. 직접 바꾼 분류는 그대로 둬요.
       </div>
       {error && <div className="tm-rule-error" role="alert" style={{ marginTop: 8 }}>{error}</div>}
       {message && (
@@ -571,7 +571,7 @@ export default function Rules({
           </div>
         )}
         <div className="tm-note" style={{ marginTop: 11 }}>
-          규칙을 클릭하면 위 편집기에서 수정할 수 있어요. 우선순위가 높은 규칙이 먼저 적용돼요.
+          규칙을 누르면 위에서 고칠 수 있어요. 위에 있는 규칙이 먼저 적용돼요.
         </div>
       </div>
     </div>

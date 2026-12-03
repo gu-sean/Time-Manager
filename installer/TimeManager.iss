@@ -1,11 +1,11 @@
 ﻿; Time Manager 용 Inno Setup 스크립트
-; - 빌드: ISCC.exe installer\TimeManager.iss  (dist\TimeManager.exe 빌드 후)
+; - 빌드: ISCC.exe installer\TimeManager.iss  (dist\TimeManager\ 폴더 빌드 후)
 ; - 결과물: installer\Output\TimeManager-Setup-<version>.exe
 ;
 ; AppVersion 은 time_manager/__version__ 과 일치시킬 것
 
 #define AppName "Time Manager"
-#define AppVersion "1.3.2"
+#define AppVersion "1.3.3"
 #define AppExe "TimeManager.exe"
 
 [Setup]
@@ -40,8 +40,13 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "startup"; Description: "Windows 시작 시 자동 실행 / Run at Windows startup"; GroupDescription: "시작 옵션 / Startup:"; Flags: unchecked
 
+[InstallDelete]
+; 이전 버전의 라이브러리가 섞이지 않게 매번 새로 넣음
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
-Source: "..\dist\TimeManager.exe"; DestDir: "{app}"; Flags: ignoreversion
+; 폴더 빌드 (TimeManager.exe + _internal\): v1.3.2 까지는 파일 하나짜리 exe
+Source: "..\dist\TimeManager\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Registry]
 ; 앱이 알림 아이콘을 위해 등록한 정보 (time_manager/notifications.py) → 제거할 때 지움

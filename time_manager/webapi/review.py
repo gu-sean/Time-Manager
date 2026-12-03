@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 from time_manager.formatting import _display_label, _format_seconds, _truncate
@@ -51,14 +50,14 @@ class ReviewMixin(WebApiBase):
 
         if flow.sessions:
             flow_stats = [
-                {"label": "활동 흐름", "value": str(len(flow.sessions)), "unit": "개"},
-                {"label": "대상 전환", "value": str(flow.target_switches), "unit": "회"},
-                {"label": "분류 전환", "value": str(flow.category_switches), "unit": "회"},
+                {"label": "이어서 한 활동", "value": str(len(flow.sessions)), "unit": "개"},
+                {"label": "앱·사이트 바꿈", "value": str(flow.target_switches), "unit": "회"},
+                {"label": "분류 바뀜", "value": str(flow.category_switches), "unit": "회"},
             ]
             if flow.longest_productive:
-                flow_stats.append({"label": "최장 생산 구간", "value": _format_seconds(flow.longest_productive.seconds), "unit": ""})
+                flow_stats.append({"label": "가장 길게 이어진 생산", "value": _format_seconds(flow.longest_productive.seconds), "unit": ""})
             if flow.longest_unproductive:
-                flow_stats.append({"label": "최장 비생산 구간", "value": _format_seconds(flow.longest_unproductive.seconds), "unit": ""})
+                flow_stats.append({"label": "가장 길게 이어진 비생산", "value": _format_seconds(flow.longest_unproductive.seconds), "unit": ""})
             flow_payload = {"empty": False, "note": "", "stats": flow_stats}
         else:
             flow_payload = {"empty": True, "note": "아직 기록이 없어요.", "stats": []}
@@ -72,16 +71,16 @@ class ReviewMixin(WebApiBase):
                 "empty": False,
                 "note": f"가장 깊은 몰입 · {label}",
                 "stats": [
-                    {"label": "집중 구간", "value": str(len(focus_sessions)), "unit": "개"},
-                    {"label": "누적 시간", "value": _format_seconds(total_focus), "unit": ""},
-                    {"label": "최장 몰입", "value": _format_seconds(deepest.seconds), "unit": ""},
+                    {"label": "25분 넘게 집중", "value": str(len(focus_sessions)), "unit": "회"},
+                    {"label": "집중한 시간", "value": _format_seconds(total_focus), "unit": ""},
+                    {"label": "가장 긴 집중", "value": _format_seconds(deepest.seconds), "unit": ""},
                 ],
             }
         elif flow.deepest_focus:
             focus_payload = {
                 "empty": False,
                 "note": "25분 이상 이어진 집중 구간은 아직 없어요.",
-                "stats": [{"label": "가장 긴 생산 구간", "value": _format_seconds(flow.deepest_focus.seconds), "unit": ""}],
+                "stats": [{"label": "가장 길게 이어진 생산", "value": _format_seconds(flow.deepest_focus.seconds), "unit": ""}],
             }
         else:
             focus_payload = {"empty": True, "note": "아직 기록이 없어요.", "stats": []}

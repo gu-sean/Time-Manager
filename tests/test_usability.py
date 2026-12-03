@@ -193,3 +193,45 @@ def test_rule_list_shows_app_names_without_exe_but_edits_the_real_value(api):
     shown = {item["value"]: item["displayValue"] for item in api.get_rules()["items"]}
 
     assert shown == {"Code.exe": "Code", "youtube.com": "youtube.com"}
+
+
+# -- QA 에서 찾은 것 (2026-12-03) ------------------------------------------------------
+
+def test_rule_values_are_cleaned_the_way_a_person_types_them(api):
+    """화면에서 보고 입력한 값이 실제 기록과 맞게 저장."""
+    added = api.add_rule("도메인", "생산적", "https://www.notion.so/workspace/page")
+    assert "notion.so" in [item["value"] for item in added["items"]]
+    assert "도메인은 youtube.com 처럼" in api.add_rule("도메인", "생산적", "not a domain")["error"]
+    added = api.add_rule("앱 이름", "생산적", "Code")  # 화면에는 .exe 없이 보임
+    assert "Code.exe" in [item["value"] for item in added["items"]]
+    assert api.add_rule("앱 이름", "생산적", "Code.exe")["error"] == "'Code' 규칙은 이미 있어요."
+
+
+def test_an_app_rule_typed_without_exe_still_matches():
+    classifier = RuleClassifier.from_dict({"productive_apps": ["Code"], "excluded_apps": ["KakaoTalk"]})
+    activity = classifier.classify(ActiveTarget(app_name="Code.exe", window_title="main.py", url=None))
+    assert activity.category == Category.PRODUCTIVE
+
+
+def test_korean_names_find_english_records(api):
+    add(api, "chrome.exe", "YouTube", "https://www.youtube.com/watch?v=1", category=Category.UNPRODUCTIVE)
+    add(api, "KakaoTalk.exe", "카카오톡", minute=10)
+    assert [r["label"] for r in api.get_inbox("유튜브")["records"]] == ["YouTube"]
+    assert api.get_inbox("카톡")["resultCount"] == 1
+
+
+def test_goals_cannot_be_larger_than_a_day_or_a_week(api):
+    saved = api.get_settings()
+    payload = {key: saved[key] for key in ("dailyGoalMinutes", "weeklyGoalMinutes", "unproductiveLimitMinutes",
+                                           "workStartHour", "workEndHour", "retentionDays")}
+    assert "1440분" in api.save_settings({**payload, "dailyGoalMinutes": 99999, "weeklyGoalMinutes": 99999})["error"]
+    assert api.save_settings({**payload, "dailyGoalMinutes": 1440, "weeklyGoalMinutes": 10080}).get("error", "") == ""
+
+
+def test_dates_read_naturally():
+    from time_manager.formatting import _day_label
+
+    today = date(2026, 12, 3)
+    assert [_day_label(day, today) for day in (today, date(2026, 12, 2), date(2026, 11, 30), date(2025, 12, 31))] == [
+        "오늘", "어제", "11월 30일 (월)", "2025년 12월 31일 (수)",
+    ]

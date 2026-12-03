@@ -102,8 +102,7 @@ export default function Dashboard({ data }: DashboardProps) {
           <div>
             {data.tracking
               ? '컴퓨터를 사용하면 잠시 후 여기에 표시돼요.'
-              : '왼쪽 아래의 스위치를 켜면 활동 기록이 시작돼요.'}{' '}
-            분류가 대부분 중립이라면 설정의 직업 프리셋이나 규칙 화면에서 규칙을 추가해보세요.
+              : '왼쪽 아래의 스위치를 켜면 기록을 시작해요.'}
           </div>
         </div>
       )}

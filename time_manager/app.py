@@ -83,10 +83,11 @@ def run_webview(project_root: Path, *, start_hidden: bool = False) -> None:
 
 def _run(project_root: Path, data_dir: Path, instance: single_instance.Instance, start_hidden: bool) -> None:
     from time_manager.webapp import run_webview as _run_webview
-    from time_manager.db_crypto import decrypt_if_needed, encrypt_and_replace
+    from time_manager.db_crypto import decrypt_if_needed, encrypt_and_replace, set_aside_if_not_a_database
 
     db_path = data_dir / "activity.sqlite3"
     decrypt_if_needed(db_path)
+    set_aside_if_not_a_database(db_path)  # 손상된 기록 파일 때문에 앱이 아예 열리지 않는 일이 없게
 
     rules_path, settings_store, _settings, store, tracker = _bootstrap(project_root)
     securing = threading.Lock()

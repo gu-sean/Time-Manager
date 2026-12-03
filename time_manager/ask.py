@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from time_manager.formatting import _format_seconds
+from time_manager.formatting import _day_label, _display_label, _format_seconds
 from time_manager.models import Category
 from time_manager.storage import ActivityStore, BreakdownRow
 
@@ -246,6 +246,7 @@ def _model_period(raw_start: object, raw_end: object, today: date) -> tuple[date
 # -- 답 계산 ---------------------------------------------------------------------
 
 def run_query(store: ActivityStore, spec: QuerySpec, today: date | None = None) -> dict[str, Any]:
+    today = today or date.today()
     wanted = None if spec.targets is None else {name.lower() for name in spec.targets}
 
     def selected(row: BreakdownRow) -> bool:
@@ -260,14 +261,18 @@ def run_query(store: ActivityStore, spec: QuerySpec, today: date | None = None) 
     if spec.targets is None:
         targets = "전체"
     else:
-        targets = ", ".join(spec.targets[:3]) + (f" 외 {len(spec.targets) - 3}개" if len(spec.targets) > 3 else "")
+        targets = ", ".join(_display_label(name) for name in spec.targets[:3]) + (
+            f" 외 {len(spec.targets) - 3}개" if len(spec.targets) > 3 else ""
+        )
     kind = f"{category} 활동" if spec.category else "사용"
-    period = _period_text(spec.start, spec.end)
+    if spec.targets:  # 무엇에 대한 답인지 답 안에서 바로 보이게 (예: "YouTube 사용 시간은 …")
+        kind = f"{targets} {kind}"
+    period = _period_text(spec.start, spec.end, today)
     # 항상 표시: 질문이 어떻게 해석됐는지 사용자가 확인
     interpretation = f"기간 {period} · 분류 {category} · 대상 {targets}"
     if spec.compare:
-        answer, rows = _compare(total_of, spec, kind, today or date.today())
-        interpretation = f"비교 {_period_text(*spec.compare)} → {period} · 분류 {category} · 대상 {targets}"
+        answer, rows = _compare(total_of, spec, kind, today)
+        interpretation = f"비교 {_period_text(*spec.compare, today)} → {period} · 분류 {category} · 대상 {targets}"
         return {"answer": answer, "interpretation": interpretation, "rows": rows}
 
     rows: list[tuple[str, int]] = []
@@ -289,7 +294,8 @@ def run_query(store: ActivityStore, spec: QuerySpec, today: date | None = None) 
         if spec.group_by == "target":
             by_target: dict[str, int] = {}
             for row in found:
-                by_target[row.label] = by_target.get(row.label, 0) + row.seconds
+                name = _display_label(row.label)
+                by_target[name] = by_target.get(name, 0) + row.seconds
             rows = sorted(by_target.items(), key=lambda item: item[1], reverse=True)[:_MAX_TARGET_ROWS]
             if rows:
                 top = f" 가장 많이 쓴 건 {rows[0][0]} ({_format_seconds(rows[0][1])})예요."
@@ -298,18 +304,20 @@ def run_query(store: ActivityStore, spec: QuerySpec, today: date | None = None) 
             while day <= spec.end:
                 seconds = total_of(day, day)
                 if seconds:
-                    rows.append((day.isoformat(), seconds))
+                    rows.append((_day_label(day, today), seconds))
                 day += timedelta(days=1)
             if len(rows) > 1:
                 label, seconds = max(rows, key=lambda item: item[1])
-                top = f" 가장 많이 쓴 날은 {label} ({_format_seconds(seconds)})이에요."
+                top = f" 가장 많이 쓴 날은 {label}이고, {_format_seconds(seconds)} 썼어요."
 
     answer = f"{kind} 시간은 모두 {_format_seconds(total)}이에요.{top}" if total else "이 조건에 해당하는 활동 기록이 없어요."
     return {"answer": answer, "interpretation": interpretation, "rows": _rows(rows)}
 
 
-def _period_text(start: date, end: date) -> str:
-    return start.isoformat() if start == end else f"{start.isoformat()}~{end.isoformat()}"
+def _period_text(start: date, end: date, today: date) -> str:
+    if start == end:
+        return _day_label(start, today)
+    return f"{_day_label(start, today)} ~ {_day_label(end, today)}"
 
 
 def _rows(items: list[tuple[str, int]]) -> list[dict[str, Any]]:
@@ -336,7 +344,7 @@ def _compare(total_of, spec: QuerySpec, kind: str, today: date) -> tuple[str, li
     # 분 단위로 절삭: 화면의 두 숫자와 차이값이 일치하도록
     values = [value - value % 60 for value in values]
     # 막대도 문장과 같은 숫자를 표시
-    names = [_period_text(*period) for period in periods]
+    names = [_period_text(*period, today) for period in periods]
     if uneven:
         names = [f"{name} 하루 평균 (합계 {_format_seconds(total)})" for name, total in zip(names, totals)]
     rows = _rows(list(zip(names, values)))

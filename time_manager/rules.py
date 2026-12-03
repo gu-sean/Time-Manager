@@ -118,10 +118,9 @@ class RuleClassifier:
             if _matches_domain(domain, self.unproductive_domains):
                 return ClassifiedActivity(target, Category.UNPRODUCTIVE, f"unproductive site: {domain}")
 
-        app_name = target.app_name.lower()
-        if app_name in {item.lower() for item in self.productive_apps}:
+        if matches_app(target.app_name, self.productive_apps):
             return ClassifiedActivity(target, Category.PRODUCTIVE, f"productive app: {target.app_name}")
-        if app_name in {item.lower() for item in self.unproductive_apps}:
+        if matches_app(target.app_name, self.unproductive_apps):
             return ClassifiedActivity(target, Category.UNPRODUCTIVE, f"unproductive app: {target.app_name}")
 
         title = target.window_title.lower()
@@ -150,6 +149,16 @@ def _domain_from_url(url: str | None) -> str | None:
     if not parsed.hostname:
         return None
     return parsed.hostname.lower().removeprefix("www.")
+
+
+def _app_key(name: str) -> str:
+    """앱 이름 비교용: 대소문자와 끝의 .exe 를 무시 (화면에는 .exe 없이 보이므로 그대로 입력해도 맞게)."""
+    return name.strip().lower().removesuffix(".exe")
+
+
+def matches_app(app_name: str, patterns: tuple[str, ...]) -> bool:
+    key = _app_key(app_name)
+    return any(_app_key(pattern) == key for pattern in patterns)
 
 
 def _matches_domain(domain: str, patterns: tuple[str, ...]) -> bool:
@@ -210,7 +219,7 @@ def _quarantine_corrupt_rules(path: Path) -> None:
         backup = path.with_suffix(path.suffix + ".corrupt")
         if path.exists():
             path.replace(backup)
-            notices.add(f"분류 규칙 파일이 손상되어 빈 규칙으로 시작했어요. 원본은 '{backup}' 파일로 보관했어요.")
+            notices.add(f"분류 규칙 파일이 손상되어 빈 규칙으로 시작했어요. 원본은 데이터 폴더에 '{backup.name}'(으)로 보관했어요.")
     except OSError:
         pass
 

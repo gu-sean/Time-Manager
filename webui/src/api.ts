@@ -258,19 +258,19 @@ const MOCK_REVIEW: ReviewData = {
     empty: false,
     note: '',
     stats: [
-      { label: '활동 흐름', value: '12', unit: '개' },
-      { label: '대상 전환', value: '8', unit: '회' },
-      { label: '분류 전환', value: '5', unit: '회' },
-      { label: '최장 생산 구간', value: '32분', unit: '' },
+      { label: '이어서 한 활동', value: '12', unit: '개' },
+      { label: '앱·사이트 바꿈', value: '8', unit: '회' },
+      { label: '분류 바뀜', value: '5', unit: '회' },
+      { label: '가장 길게 이어진 생산', value: '32분', unit: '' },
     ],
   },
   focus: {
     empty: false,
     note: '가장 깊은 몰입 · Visual Studio Code',
     stats: [
-      { label: '집중 구간', value: '2', unit: '개' },
-      { label: '누적 시간', value: '1시간 40분', unit: '' },
-      { label: '최장 몰입', value: '55분', unit: '' },
+      { label: '25분 넘게 집중', value: '2', unit: '회' },
+      { label: '집중한 시간', value: '1시간 40분', unit: '' },
+      { label: '가장 긴 집중', value: '55분', unit: '' },
     ],
   },
 };
@@ -429,7 +429,7 @@ function updateMockService(service: string, changes: Partial<AIService>): void {
 }
 
 let mockSettings: SettingsData = {
-  appVersion: '1.3.2',
+  appVersion: '1.3.3',
   dailyGoalMinutes: 180,
   weeklyGoalMinutes: 900,
   unproductiveLimitMinutes: 120,

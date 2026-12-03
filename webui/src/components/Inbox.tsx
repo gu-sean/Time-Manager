@@ -355,8 +355,7 @@ export default function Inbox({
           </button>
         </div>
         <div className="tm-note" style={{ marginTop: 11 }}>
-          기록을 누르면 바로 아래에서 분류를 바꾸거나 삭제할 수 있어요. 바꾼 분류는 그 기록에만 적용돼요. 삭제한 기록은
-          24시간 안에 &lsquo;최근 삭제 복원&rsquo;으로 되돌릴 수 있고, 그 뒤에는 파일에서도 지워져요.
+          기록을 누르면 분류를 바꾸거나 삭제할 수 있어요. 삭제한 기록은 24시간 안에 되돌릴 수 있어요.
         </div>
       </div>
     </div>

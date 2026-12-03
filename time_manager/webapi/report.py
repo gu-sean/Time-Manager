@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from time_manager.formatting import _display_label, _format_seconds, _report_period_for_label, _truncate
+from time_manager.formatting import _day_label, _display_label, _format_seconds, _report_period_for_label, _truncate
 from time_manager.models import Category
 
 from ._shared import WebApiBase, _clamp_day
@@ -37,8 +37,8 @@ class ReportMixin(WebApiBase):
             worst_hour = max(hourly_rows, key=lambda row: row.unproductive_seconds) if hourly_rows else None
             if worst_hour and worst_hour.unproductive_seconds > 0:
                 insight_main = (
-                    f"평균 생산 점수는 {average_score}%예요. 가장 약한 날이 {weakest_day.day}"
-                    f"({weakest_day.productivity_score}%)이고, 비생산 피크는 {worst_hour.hour:02d}시예요."
+                    f"평균 생산 점수는 {average_score}%예요. 가장 약한 날은 {_day_label(date.fromisoformat(str(weakest_day.day)))}"
+                    f"({weakest_day.productivity_score}%)이고, 비생산 피크는 {worst_hour.hour}시예요."
                 )
             else:
                 insight_main = f"평균 생산 점수는 {average_score}%예요. 현재 비생산 피크 시간이 없어요."
@@ -71,7 +71,7 @@ class ReportMixin(WebApiBase):
         if hourly_rows:
             worst_hour2 = max(hourly_rows, key=lambda row: row.unproductive_seconds)
             insight_sub += (
-                f"{worst_hour2.hour:02d}시 전후에 비생산 시간이 가장 많았어요. 이 시간대의 상위 활동을 먼저 점검해보세요."
+                f"{worst_hour2.hour}시 전후에 비생산 시간이 가장 많았어요. 이 시간대의 상위 활동을 먼저 점검해보세요."
                 if worst_hour2.unproductive_seconds > 0
                 else "뚜렷한 비생산 피크 시간은 아직 없어요."
             )
@@ -86,7 +86,7 @@ class ReportMixin(WebApiBase):
         if hourly_rows:
             worst_hour3 = max(hourly_rows, key=lambda row: row.unproductive_seconds)
             if worst_hour3.unproductive_seconds > 0:
-                coaching += f" {worst_hour3.hour:02d}시 전후의 사용 패턴을 먼저 점검해보세요."
+                coaching += f" {worst_hour3.hour}시 전후의 사용 패턴을 먼저 점검해보세요."
 
         active_weekdays = [row for row in weekdays if row.productive_seconds + row.unproductive_seconds + row.neutral_seconds > 0]
         if active_weekdays:

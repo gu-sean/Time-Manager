@@ -104,3 +104,16 @@ def test_the_version_is_the_same_everywhere() -> None:
     assert info.count(f"({numbers})") == 2  # filevers, prodvers
     assert info.count(f'"{__version__}.0"') == 2  # FileVersion, ProductVersion
     assert f"({__version__})" in info  # 상단 안내 주석
+
+
+def test_the_app_is_a_folder_build_with_no_launcher_process() -> None:
+    """파일 하나짜리 exe 의 실행기(부모)는 설치 프로그램이 앱을 닫을 때 앱을 강제 종료 → 암호화 못 함 (v1.3.2 까지).
+
+    폴더 빌드는 exe 가 곧 앱: 닫으라는 요청을 앱이 직접 받아 암호화하고 끝냄.
+    """
+    spec = (ROOT / "time_manager_webview.spec").read_text(encoding="utf-8")
+    installer = (ROOT / "installer" / "TimeManager.iss").read_text(encoding="utf-8-sig")
+
+    assert "exclude_binaries=True" in spec and "COLLECT(" in spec
+    assert r'Source: "..\dist\TimeManager\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs' in installer
+    assert r'Type: filesandordirs; Name: "{app}\_internal"' in installer  # 이전 버전 라이브러리가 섞이지 않게

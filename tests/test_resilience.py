@@ -44,7 +44,7 @@ class TestUnreadableDatabase:
 
         [kept] = tmp_path.glob("activity.sqlite3.enc.unreadable-*")
         assert kept.read_bytes() == original
-        assert str(kept) in notices.current()[0]
+        assert kept.name in notices.current()[0] and str(kept.parent) not in notices.current()[0]  # 경로는 화면에 보이지 않게
 
     def test_start_up_stops_rather_than_overwrite_what_cannot_be_moved(self, tmp_path: Path) -> None:
         encrypted = tmp_path / "activity.sqlite3.enc"
@@ -307,3 +307,41 @@ def test_bad_input_never_raises(api: WebApi, call) -> None:
 
     assert call(api) is not None
     assert api.get_inbox()["records"][0]["category"] == "productive"
+
+
+# -- 손상된 기록 파일 (2026-12-03 예외 상황 점검) ------------------------------------------
+
+def test_a_records_file_that_is_not_a_database_is_set_aside(tmp_path):
+    """그대로 두면 앱이 시작하지 못함 → 다른 이름으로 보관하고 새 기록으로 시작."""
+    from time_manager import notices
+    from time_manager.db_crypto import set_aside_if_not_a_database
+    from time_manager.storage import ActivityStore
+
+    db = tmp_path / "activity.sqlite3"
+    db.write_bytes(b"this is not a database" * 100)
+    notices.clear()
+
+    assert set_aside_if_not_a_database(db) is True
+    assert "손상" in notices.current()[0] and str(tmp_path) not in notices.current()[0]
+    kept = [p for p in tmp_path.iterdir() if p.name.startswith("activity.sqlite3.damaged-")]
+    assert len(kept) == 1 and kept[0].read_bytes().startswith(b"this is not a database")
+    ActivityStore(db).close()  # 새 기록으로 열림
+
+
+def test_a_healthy_or_locked_records_file_is_left_alone(tmp_path):
+    import sqlite3
+
+    from time_manager.db_crypto import set_aside_if_not_a_database
+    from time_manager.storage import ActivityStore
+
+    db = tmp_path / "activity.sqlite3"
+    ActivityStore(db).close()
+    assert set_aside_if_not_a_database(db) is False
+    holder = sqlite3.connect(db)
+    holder.execute("BEGIN EXCLUSIVE")  # 다른 프로그램이 잡고 있음: 손상이 아님
+    try:
+        assert set_aside_if_not_a_database(db) is False
+    finally:
+        holder.rollback()
+        holder.close()
+    assert db.exists() and not any(p.name.startswith("activity.sqlite3.damaged-") for p in tmp_path.iterdir())

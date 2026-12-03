@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import sqlite3
 from datetime import date, timedelta
 from typing import Any
@@ -23,6 +24,28 @@ from time_manager.storage import BreakdownRow, Reclassification
 from ._shared import WebApiBase, _CATEGORY_LABELS
 
 _MIN_SUGGESTION_SECONDS = 60
+# 점으로 나뉜 이름 (예: youtube.com, docs.google.com)
+_DOMAIN = re.compile(r"^(?:[^\W_](?:[\w-]*[^\W_])?\.)+[^\W\d_]{2,}$")  # 한글 도메인도 허용
+_DOMAIN_HELP = "도메인은 youtube.com 처럼 입력하세요. 주소를 붙여 넣으면 도메인만 남겨요."
+
+
+def _clean_rule_value(key: str, value: str) -> tuple[str, str]:
+    """(저장할 값, 오류). 화면에서 보고 입력한 값이 실제 기록과 맞도록 정리.
+
+    - 도메인: 주소를 붙여 넣어도 도메인만 (https://www.notion.so/page → notion.so), 형식이 아니면 오류
+    - 앱 이름: 화면에는 .exe 없이 보이므로 확장자가 없으면 .exe 를 붙여 저장 (Code → Code.exe)
+    """
+    value = " ".join(value.split())
+    if not value:
+        return "", "값을 입력하세요."
+    if key.endswith("_domains"):
+        domain = _domain_from_url(value) if " " not in value else None
+        if not domain or not _DOMAIN.match(domain):
+            return "", _DOMAIN_HELP
+        return domain, ""
+    if key.endswith("_apps") and "." not in value:
+        return f"{value}.exe", ""
+    return value, ""
 _PREVIEW_ROWS = 10
 _log = logging.getLogger(__name__)
 
@@ -59,33 +82,35 @@ class RulesMixin(WebApiBase):
         return {"items": items, "total": len(items)}
 
     def add_rule(self, rule_type: str, category: str, value: str) -> dict[str, Any]:
-        value = value.strip()
-        if not value:
-            return {**self.get_rules(), "error": "값을 입력하세요."}
         if category == "기록 제외" and rule_type == "창 제목 키워드":
             return {**self.get_rules(), "error": self._EXCLUDE_BY_TITLE}
         key = rule_key_for_selection(rule_type, category)
+        value, error = _clean_rule_value(key, str(value or ""))
+        if error:
+            return {**self.get_rules(), "error": error}
+        if value.lower() in {item.lower() for item in load_rules(self.rules_path).get(key, [])}:
+            return {**self.get_rules(), "error": f"'{_display_label(value)}' 규칙은 이미 있어요."}
         classifier = self._add_rule_value(key, value)
         if classifier is None:
-            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있어요."}
+            return {**self.get_rules(), "error": f"'{_display_label(value)}' 항목은 이미 다른 분류 규칙에 있어요."}
         self.tracker.classifier = classifier
         return self.get_rules()
 
     def update_rule(
         self, old_key: str, old_value: str, rule_type: str, category: str, value: str
     ) -> dict[str, Any]:
-        value = value.strip()
-        if not value:
-            return {**self.get_rules(), "error": "값을 입력하세요."}
         if category == "기록 제외" and rule_type == "창 제목 키워드":
             return {**self.get_rules(), "error": self._EXCLUDE_BY_TITLE}
         new_key = rule_key_for_selection(rule_type, category)
+        value, error = _clean_rule_value(new_key, str(value or ""))
+        if error:
+            return {**self.get_rules(), "error": error}
         if new_key == old_key and value == old_value:
             return self.get_rules()
         try:
             classifier = update_rule_value(self.rules_path, old_key, old_value, new_key, value)
         except RuleConflictError:
-            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있어요."}
+            return {**self.get_rules(), "error": f"'{_display_label(value)}' 항목은 이미 다른 분류 규칙에 있어요."}
         self.tracker.classifier = classifier
         return self.get_rules()
 
@@ -187,6 +212,6 @@ class RulesMixin(WebApiBase):
         key, value = rule_from_candidate(target, cat)
         classifier = self._add_rule_value(key, value)
         if classifier is None:
-            return {**self.get_rules(), "error": f"'{value}' 항목은 이미 다른 분류 규칙에 있어요."}
+            return {**self.get_rules(), "error": f"'{_display_label(value)}' 항목은 이미 다른 분류 규칙에 있어요."}
         self.tracker.classifier = classifier
         return self.get_rules()

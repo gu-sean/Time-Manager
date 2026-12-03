@@ -159,13 +159,13 @@ class TestAsk:
         llm.assert_not_called()
         assert result["error"] == ""
         assert "2시간" in result["answer"]
-        assert "Code.exe" in result["interpretation"]
+        assert "Code" in result["interpretation"] and ".exe" not in result["interpretation"]  # 화면용 이름
 
     def test_ranking_and_daily_rows(self, logged: WebApi) -> None:
         ranking = logged.ask_activity("최근 2일 가장 많이 쓴 앱")
         daily = logged.ask_activity("최근 2일 일별 생산 시간")
 
-        assert [r["label"] for r in ranking["rows"]] == ["Code.exe", "youtube.com"]
+        assert [r["label"] for r in ranking["rows"]] == ["Code", "youtube.com"]
         assert [r["time"] for r in daily["rows"]] == ["30분", "1시간 30분"]
         assert daily["answer"].startswith("생산적 활동 시간은")
         assert ranking["answer"].startswith("사용 시간은")

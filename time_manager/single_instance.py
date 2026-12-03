@@ -120,10 +120,11 @@ def announce_to_installer() -> int | None:
 
 
 def end_before_launcher() -> bool:
-    """Windows 종료 때 exe 의 부모 프로세스보다 먼저 통지받도록 함. 설치본에서 호출.
+    """Windows 종료 때 다른 프로그램보다 먼저 통지받도록 함. 설치본에서 호출.
 
-    - 파일 하나로 묶은 exe 는 부모(압축 해제)와 자식(앱) 두 프로세스
-    - 부모가 먼저 통지받으면 앱을 곧 끝냄 → DB 를 암호화하지 못하고 평문이 남음
+    - v1.3.2 까지의 파일 하나짜리 exe 는 부모(압축 해제)와 자식(앱) 두 프로세스였고, 부모가 먼저 통지받으면 앱을
+      곧 끝내 DB 가 평문으로 남았음. 지금은 폴더 빌드라 부모가 없지만, 먼저 통지받아 암호화할 시간을 확보함
+    - 설치 프로그램이 앱을 닫을 때(Restart Manager)는 이 순서와 상관없이 앱에 바로 통지됨
     """
     if not sys.platform.startswith("win"):
         return False

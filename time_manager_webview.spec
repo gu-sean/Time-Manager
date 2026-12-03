@@ -1,6 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
-# main.py 를 진입점으로 TimeManager.exe 빌드
+# main.py 를 진입점으로 dist/TimeManager/ 폴더 빌드 (TimeManager.exe + _internal/)
 # - 이름을 바꾸면 installer/TimeManager.iss, version_info.txt 도 함께 수정
+# - 파일 하나로 묶지 않음: 그 방식은 실행기(부모)와 앱(자식) 두 프로세스가 되고, 설치 프로그램이 앱을 닫을 때
+#   실행기가 앱을 바로 강제 종료 → 기록을 암호화하지 못하고 평문이 남았음 (v1.3.2 까지)
 
 from PyInstaller.utils.hooks import collect_dynamic_libs
 
@@ -61,16 +63,13 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="TimeManager",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    upx_exclude=[],
-    runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -79,4 +78,13 @@ exe = EXE(
     entitlements_file=None,
     icon="assets/icon.ico",
     version="version_info.txt",
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    name="TimeManager",
 )

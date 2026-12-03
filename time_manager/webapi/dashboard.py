@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from time_manager.formatting import _display_label, _format_seconds, _truncate
+from time_manager.formatting import _day_label, _display_label, _format_seconds, _truncate
 from time_manager import notices
 from time_manager.models import Category
 
@@ -144,7 +144,7 @@ class DashboardMixin(WebApiBase):
         }
 
         return {
-            "dateLabel": "오늘" if viewing_today else selected_day.strftime("%Y년 %m월 %d일"),
+            "dateLabel": "오늘" if viewing_today else _day_label(selected_day),
             "viewingToday": viewing_today,
             "tracking": self.tracker.is_running and not self.tracker.is_paused,
             "pausedUntil": self._paused_until_label(),

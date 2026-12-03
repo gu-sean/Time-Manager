@@ -177,7 +177,7 @@ def normalize_exclusion(value: str) -> str:
         text = _domain_from_url(text) or ""
     text = text.removeprefix("www.").strip(".")
     if not text or len(text) > 200:
-        raise AIError("앱 이름(예: slack.exe)이나 도메인(예: company.com)을 입력하세요.")
+        raise AIError("앱 이름(예: Slack)이나 도메인(예: company.com)을 입력하세요.")
     return text
 
 

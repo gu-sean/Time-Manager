@@ -233,8 +233,8 @@ export default function Review({ data, external, dateIso, onGetCoaching, onOpenI
       <AiCoachingCard key={dateIso} external={external} dateIso={dateIso} onGetCoaching={onGetCoaching} />
 
       <div className="tm-review-stat-groups">
-        <StatGroupCard title="오늘의 흐름" tag="흐름" tBg="#EAF1EC" tFg="#6F9A7C" group={flow} />
-        <StatGroupCard title="집중 구간 분석" tag="집중" tBg="#F2E9F5" tFg="#8A6699" group={focus} />
+        <StatGroupCard title="하루의 흐름" tag="흐름" tBg="#EAF1EC" tFg="#6F9A7C" group={flow} />
+        <StatGroupCard title="집중 기록" tag="집중" tBg="#F2E9F5" tFg="#8A6699" group={focus} />
       </div>
     </div>
   );

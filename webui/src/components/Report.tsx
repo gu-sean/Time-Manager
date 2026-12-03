@@ -61,6 +61,31 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
     <div className="tm-page">
       <AskCard external={external} />
       {data.error && <div className="tm-rule-error">{data.error}</div>}
+      {/* 이번 주 목표는 아래의 기간 선택과 상관없음 → 기간 선택보다 위에 둠 */}
+      <div className="tm-report-week-row">
+        <div className="tm-card tm-score-ring-card">
+          <div className="tm-card-title" style={{ alignSelf: 'flex-start' }}>
+            이번 주 목표 점수
+          </div>
+          <ScoreRing pct={data.weeklyScorePct} />
+        </div>
+
+        <div className="tm-card">
+          <div className="tm-card-title" style={{ marginBottom: 10 }}>
+            이번 주 목표 현황
+          </div>
+          <div className="tm-summary-stats">
+            {data.weeklyProgressText.split(' · ').map((part, i) => (
+              <div className="tm-summary-stat-row" key={i}>
+                <span className="tm-summary-stat-dot" />
+                <span>{part}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="tm-report-section-title">기간별 분석</div>
       <div className="tm-period-row">
         <div className="tm-period-chips">
           {data.periodOptions.map((opt) => (
@@ -113,31 +138,7 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
         </div>
       </div>
 
-      <div className="tm-report-summary-row">
-        <div className="tm-card tm-score-ring-card">
-          <div className="tm-card-title" style={{ alignSelf: 'flex-start' }}>
-            이번 주 목표 점수
-          </div>
-          <ScoreRing pct={data.weeklyScorePct} />
-        </div>
-
-        <div className="tm-card">
-          <div className="tm-card-title" style={{ marginBottom: 10 }}>
-            이번 주 목표 현황
-          </div>
-          <div className="tm-summary-stats">
-            {data.weeklyProgressText.split(' · ').map((part, i) => (
-              <div className="tm-summary-stat-row" key={i}>
-                <span className="tm-summary-stat-dot" />
-                <span>{part}</span>
-              </div>
-            ))}
-          </div>
-          <div className="tm-coaching-note">
-            <strong>선택한 기간</strong> · {data.coachingText}
-          </div>
-        </div>
-
+      <div className="tm-report-period-row">
         <div className="tm-card">
           <div className="tm-card-title" style={{ marginBottom: 8 }}>
             요일별 생산 시간 <span className="tm-card-title-unit">(합계, 시간)</span>
@@ -157,6 +158,12 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
             ))}
           </div>
           <div style={{ fontSize: 11, color: 'var(--tm-ink-4)', marginTop: 8, wordBreak: 'keep-all' }}>{data.weekdayText}</div>
+        </div>
+        <div className="tm-card">
+          <div className="tm-card-title" style={{ marginBottom: 8 }}>
+            기간 요약
+          </div>
+          <div className="tm-coaching-note" style={{ marginTop: 0 }}>{data.coachingText}</div>
         </div>
       </div>
 

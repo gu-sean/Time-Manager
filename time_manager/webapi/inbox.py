@@ -33,6 +33,14 @@ def _describe_activity(title: str, url: str | None, app_name: str) -> dict[str, 
     return {"label": _truncate(label, 80), "detail": "" if where == label else _truncate(where, 80)}
 
 
+def _english_names(query: str) -> tuple[str, ...]:
+    """한글로 부르는 앱·사이트의 영어 이름 (유튜브 → youtube, 카톡 → kakaotalk): 기록에는 영어로 남음."""
+    from time_manager.ask import _KOREAN_ALIASES
+
+    text = query.strip().lower()
+    return tuple(name for name, aliases in _KOREAN_ALIASES.items() if any(alias in text for alias in aliases))
+
+
 class InboxMixin(WebApiBase):
     def _add_rule_value(self, key: str, value: str) -> RuleClassifier | None:
         try:
@@ -47,7 +55,9 @@ class InboxMixin(WebApiBase):
         searching = bool(query.strip()) or bool(category)
         truncated = False
         if searching:
-            rows = self.store.search_events(query=query, category=wanted, days=30, limit=_SEARCH_LIMIT + 1)
+            rows = self.store.search_events(
+                query=query, category=wanted, days=30, limit=_SEARCH_LIMIT + 1, also=_english_names(query)
+            )
             truncated = len(rows) > _SEARCH_LIMIT
             rows = rows[:_SEARCH_LIMIT]
         else:
@@ -105,7 +115,7 @@ class InboxMixin(WebApiBase):
         activity = ActiveTarget(event.app_name, event.title, event.url)
         refused = {
             "message": "",
-            "error": f"'{target}' 규칙은 추가하지 않았어요. 기존 규칙과 겹쳐 결과가 달라지지 않아요. 규칙 탭에서 확인하세요.",
+            "error": f"'{_display_label(target)}' 규칙은 추가하지 않았어요. 기존 규칙과 겹쳐 결과가 달라지지 않아요. 규칙 탭에서 확인하세요.",
         }
         if not rule_would_apply(load_rules(self.rules_path), target, event.category, activity):
             return refused
@@ -114,7 +124,7 @@ class InboxMixin(WebApiBase):
         if classifier is None:
             return refused
         self.tracker.classifier = classifier
-        return {"message": f"앞으로 {value}은(는) {_CATEGORY_LABELS[event.category]}으로 분류해요.", "error": ""}
+        return {"message": f"앞으로 {_display_label(value)}은(는) {_CATEGORY_LABELS[event.category]}으로 분류해요.", "error": ""}
 
     def delete_event(self, event_id: int) -> dict[str, Any]:
         self.store.soft_delete_event(event_id)
@@ -134,7 +144,7 @@ class InboxMixin(WebApiBase):
             return {"error": "기록을 찾을 수 없어요."}
         kind, value, kind_label = self._target_of(event.app_name, event.url)
         count, seconds = self.store.count_target(kind, value)
-        return {"error": "", "target": value, "kindLabel": kind_label, "count": count, "timeLabel": _format_seconds(seconds)}
+        return {"error": "", "target": _display_label(value), "kindLabel": kind_label, "count": count, "timeLabel": _format_seconds(seconds)}
 
     def delete_target_records(self, event_id: int) -> dict[str, str]:
         """이 기록의 사이트·앱 기록 전체를 완전히 지움."""
@@ -143,7 +153,7 @@ class InboxMixin(WebApiBase):
             return {"message": "", "error": "기록을 찾을 수 없어요."}
         kind, value, kind_label = self._target_of(event.app_name, event.url)
         removed = self.store.delete_target(kind, value)
-        return {"message": f"{value} {kind_label}의 기록 {removed}건을 완전히 지웠어요.", "error": ""}
+        return {"message": f"{_display_label(value)} {kind_label}의 기록 {removed}건을 완전히 지웠어요.", "error": ""}
 
     def add_manual_entry(
         self, date_iso: str, start_hhmm: str, minutes: Any, label: str, category: str

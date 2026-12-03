@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from time_manager.models import Category
 from time_manager.rules import RuleClassifier, load_rules
 from time_manager.settings import SettingsStore
 from time_manager.storage import ActivityStore
@@ -67,7 +66,7 @@ def test_the_rule_is_added_and_used_by_the_tracker(api: WebApi) -> None:
 
     result = api.add_rule_for_event(event)
 
-    assert result["error"] == "" and "Studio.exe" in result["message"]
+    assert result["error"] == "" and "Studio" in result["message"] and ".exe" not in result["message"]
     assert load_rules(api.rules_path)["productive_apps"] == ["Studio.exe"]
     assert api.tracker.classifier.productive_apps == ("Studio.exe",)
     assert offered(api, event) == ""

@@ -14,6 +14,8 @@ from time_manager.startup import is_enabled as _startup_is_enabled
 
 from ._shared import WebApiBase
 
+_MINUTES_PER_DAY = 24 * 60
+
 _log = logging.getLogger(__name__)
 _STATUS_LABELS = {DiagnosticStatus.OK: "정상", DiagnosticStatus.WARNING: "주의", DiagnosticStatus.ERROR: "문제"}
 _CHECK_LABELS = {"data_dir": "데이터 폴더", "database": "활동 기록", "rules": "분류 규칙", "settings": "설정", "log": "로그"}
@@ -85,12 +87,14 @@ class SettingsMixin(WebApiBase):
             return {**self.get_settings(), "error": "값을 숫자로 입력해주세요."}
         if min(daily_goal, weekly_goal, unproductive_limit) < 1:
             return {**self.get_settings(), "error": "목표와 상한은 1분 이상이어야 해요."}
+        if max(daily_goal, unproductive_limit) > _MINUTES_PER_DAY or weekly_goal > 7 * _MINUTES_PER_DAY:
+            return {**self.get_settings(), "error": "일간 목표와 비생산 상한은 하루(1440분), 주간 목표는 일주일(10080분)을 넘을 수 없어요."}
         if weekly_goal < daily_goal:
             return {**self.get_settings(), "error": "주간 생산 목표는 일간 목표 이상으로 설정해주세요."}
         if not 0 <= start_hour <= 23 or not 1 <= end_hour <= 24 or start_hour >= end_hour:
             return {**self.get_settings(), "error": "근무 시간을 0~24 사이로, 종료가 시작보다 늦게 입력해주세요."}
         if retention_days < 0:
-            return {**self.get_settings(), "error": "데이터 보존 기간은 0 이상이어야 해요."}
+            return {**self.get_settings(), "error": "기록 보관 기간은 0일 이상이어야 해요."}
         goal_weekdays = self.settings.goal_weekdays
         if "goalWeekdays" in payload:
             raw = payload["goalWeekdays"]

@@ -106,7 +106,7 @@ def test_periods_of_different_length_are_compared_per_day(store: ActivityStore) 
     # 막대도 평균을 표시: "줄었다"는 쪽의 막대가 더 길면 안 됨
     assert [(row["time"], row["ratio"]) for row in result["rows"]] == [("1시간", 1.0), ("30분", 0.5)]
     assert result["rows"][0]["label"].endswith("하루 평균 (합계 7시간)")
-    assert result["interpretation"].startswith("비교 2026-11-16~2026-11-22 → 2026-11-23~2026-11-26")
+    assert result["interpretation"].startswith("비교 11월 16일 (월) ~ 11월 22일 (일) → 11월 23일 (월) ~ 오늘")
 
 
 def test_equal_periods_are_compared_by_total(store: ActivityStore) -> None:
@@ -142,7 +142,7 @@ def test_hours_follow_the_clock(store: ActivityStore) -> None:
 
 def test_the_busiest_day_is_named(store: ActivityStore) -> None:
     result = run_query(store, parse_local("최근 14일 무슨 요일에 가장 많이 썼어", NAMES, TODAY), TODAY)
-    assert "가장 많이 쓴 날은 2026-11-17 (7시간)" in result["answer"]
+    assert "가장 많이 쓴 날은 11월 17일 (화)이고, 7시간 썼어요." in result["answer"]
 
 
 def test_no_records_says_so(store: ActivityStore) -> None:

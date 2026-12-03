@@ -103,7 +103,7 @@ function ApiKeyField({
         )}
       </div>
       <div className="tm-settings-help tm-wide" style={{ marginBottom: 10 }}>
-        키는 Windows 자격 증명 관리자에 저장되며, 설정 파일이나 화면에는 다시 표시되지 않아요.
+        키는 Windows 자격 증명 관리자에 안전하게 저장돼요.
       </div>
     </>
   );
@@ -296,8 +296,8 @@ function AiSettingsCard({
         분류 추천 · 코칭 방식
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--tm-ink-4)', marginBottom: 12, lineHeight: 1.5 }}>
-        기본인 <b>내장 분석</b>은 무료이며 아무것도 전송하지 않아요. 개인 모델을 사용하면
-        <b> 앱 이름·도메인과 집계된 시간 통계</b>가 선택한 서비스의 서버로 전송돼요. 창 제목과 전체 URL은 보내지 않아요.
+        <b>내장 분석</b>은 무료이고 아무것도 보내지 않아요. 개인 모델은 <b>앱·사이트 이름과 시간 합계</b>만 보내요
+        (창 제목·전체 주소는 보내지 않아요).
       </div>
       <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--tm-ok)', marginBottom: 10 }}>현재 사용 중: {activeLabel}</div>
 
@@ -316,8 +316,7 @@ function AiSettingsCard({
 
       {view === 'local' && (
         <div className="tm-settings-help tm-wide">
-          분류 추천은 이 PC의 분류 기록·규칙·직업 프리셋을 학습해 만들어요. 기록이 적으면 추천이 적게 나오며,
-          확실하지 않은 항목은 추천하지 않아요. 코칭은 통계를 바탕으로 한 분석이에요.
+          기록이 쌓일수록 추천이 많아지고 정확해져요.
         </div>
       )}
 
@@ -397,14 +396,13 @@ function AiExclusionCard({
         AI 전송 제외 목록
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--tm-ink-4)', marginBottom: 10, lineHeight: 1.5 }}>
-        여기에 넣은 앱·도메인의 <b>이름</b>은 개인 모델에 보내지 않아요. 도메인은 하위 도메인까지 포함해요. 해당 사용
-        시간은 분류별 합계 숫자에는 포함돼요. 질문란에 직접 입력한 글은 그대로 전송돼요. 내장 분석에는 적용하지 않아요.
+        여기 넣은 앱·사이트의 <b>이름</b>은 개인 모델에 보내지 않아요. 단, 질문란에 직접 쓴 글은 그대로 보내져요.
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
         <input
           className="tm-rule-input"
           aria-label="전송에서 제외할 앱 또는 도메인"
-          placeholder="예: company.com 또는 slack.exe"
+          placeholder="예: company.com 또는 Slack"
           spellCheck={false}
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -501,22 +499,22 @@ function TrackingCard({ data, onSave }: { data: SettingsData; onSave: (changes: 
     {
       key: 'closeToTray',
       label: '창을 닫아도 계속 기록',
-      help: '창을 닫으면 트레이(작업 표시줄 오른쪽)에 남아요. 끝내려면 트레이 아이콘의 "종료"를 누르세요.',
+      help: '창을 닫아도 트레이(작업 표시줄 오른쪽)에서 계속 기록해요.',
     },
     {
       key: 'recordMedia',
       label: '영상·회의 중에는 입력이 없어도 기록',
-      help: '보고 있는 앱에서 소리가 나고 화면 켜짐이 유지될 때만 기록해요. 입력 없이 3시간이 지나면 멈춰요. 소리를 끈 영상은 알 수 없어요.',
+      help: '소리가 나는 영상·회의는 입력이 없어도 기록해요 (최대 3시간).',
     },
     {
       key: 'trimIdleTime',
       label: '자리를 비운 시간 빼기',
-      help: '자리 비움이 되면 마지막 입력 뒤에 기록한 시간도 지워요. 입력 없이 글을 읽은 시간도 함께 빠져요.',
+      help: '자리를 비우면 마지막 입력 뒤의 시간을 빼요. 입력 없이 읽은 시간도 빠져요.',
     },
     {
       key: 'focusAlert',
       label: '집중 중 방해 알림',
-      help: '집중 타이머가 도는 동안 비생산 활동이 15초 넘게 이어지면 알려요. 알림 표시를 꺼 둬도 알려요.',
+      help: '집중 타이머 중 비생산 활동이 15초 넘으면 알려요 (알림을 꺼 둬도).',
     },
   ];
 
@@ -535,19 +533,19 @@ function TrackingCard({ data, onSave }: { data: SettingsData; onSave: (changes: 
         </div>
       ))}
       <label className="tm-settings-field-label" htmlFor="idle-minutes" style={{ marginTop: 11 }}>
-        자리 비움 기준(입력이 없는 시간, 1~60분)
+        입력이 없으면 자리 비움으로 볼 시간
       </label>
-      <div className="tm-settings-field-row" style={{ gap: 8, alignItems: 'center' }}>
+      <div className="tm-settings-field-row tm-settings-inline">
         <input
           id="idle-minutes"
           className="tm-settings-number-input"
           type="number"
           min={1}
           max={60}
-          style={{ flex: 'none', width: 90 }}
           value={idleMinutes}
           onChange={(e) => setIdleMinutes(e.target.value === '' ? '' : Number(e.target.value))}
         />
+        <span className="tm-settings-unit">분 <span className="tm-settings-unit-hint">(1~60)</span></span>
         <button className="tm-btn-small tm-btn-primary" type="button" onClick={() => onSave({ idleMinutes })}>
           기준 저장
         </button>
@@ -720,22 +718,21 @@ export default function Settings({
           </div>
           <label className="tm-settings-field-label" htmlFor="daily-goal">일간 생산 목표</label>
           <div className="tm-settings-field-row tm-settings-inline">
-            <input id="daily-goal" className="tm-settings-number-input" type="number" min={1} {...field('dailyGoalMinutes')} />
+            <input id="daily-goal" className="tm-settings-number-input" type="number" min={1} max={1440} {...field('dailyGoalMinutes')} />
             <MinutesUnit value={form.dailyGoalMinutes} />
           </div>
           <label className="tm-settings-field-label" htmlFor="weekly-goal">주간 생산 목표</label>
           <div className="tm-settings-field-row tm-settings-inline">
-            <input id="weekly-goal" className="tm-settings-number-input" type="number" min={1} {...field('weeklyGoalMinutes')} />
+            <input id="weekly-goal" className="tm-settings-number-input" type="number" min={1} max={10080} {...field('weeklyGoalMinutes')} />
             <MinutesUnit value={form.weeklyGoalMinutes} />
           </div>
           <label className="tm-settings-field-label" htmlFor="unproductive-limit">비생산 상한</label>
           <div className="tm-settings-field-row tm-settings-inline">
-            <input id="unproductive-limit" className="tm-settings-number-input" type="number" min={1} {...field('unproductiveLimitMinutes')} />
+            <input id="unproductive-limit" className="tm-settings-number-input" type="number" min={1} max={1440} {...field('unproductiveLimitMinutes')} />
             <MinutesUnit value={form.unproductiveLimitMinutes} />
           </div>
           <div className="tm-settings-help tm-wide">
-            알림: 비생산 활동이 쉬지 않고 이만큼 이어질 때(1분 이하의 다른 창 전환은 이어진 것으로 봐요). 코칭: 하루에 쓴
-            합계가 이 값을 넘었는지 알려줘요.
+            비생산 활동이 이만큼 이어지면 알려요. 하루 합계가 넘으면 코칭에서도 알려줘요.
           </div>
           <label className="tm-settings-field-label">근무 시간</label>
           <div className="tm-settings-field-row tm-settings-inline">
@@ -746,7 +743,7 @@ export default function Settings({
             <span className="tm-settings-unit">시</span>
           </div>
           <div className="tm-settings-help tm-wide">
-            종료 시각에 하루 마무리 알림을 보내요. 시작 시각은 개인 모델 코칭의 참고 정보로만 써요.
+            종료 시각에 하루 마무리 알림을 보내요.
           </div>
           <span className="tm-settings-field-label">일간 목표 요일</span>
           <div className="tm-weekday-picker" role="group" aria-label="일간 목표 요일">
@@ -770,7 +767,7 @@ export default function Settings({
         <div className="tm-card">
           <div className="tm-card-title">직업 프리셋</div>
           <div style={{ fontSize: 11.5, color: 'var(--tm-ink-4)', margin: '3px 0 13px' }}>
-            직업을 선택하면 추천 분류 규칙 후보가 표시돼요. 직접 만들거나 복제해서 바꿀 수도 있어요. 적용 전까지는 실제로 분류되지 않아요.
+            직업을 고르면 어울리는 규칙 후보를 보여줘요. '적용'을 눌러야 분류에 반영돼요.
           </div>
           <PresetSection
             data={data}
@@ -857,7 +854,7 @@ export default function Settings({
             </span>
           </div>
           <div className="tm-settings-help tm-wide">
-            0이면 계속 보관해요. 기간을 정하면 그보다 오래된 기록은 앱을 시작할 때와 켜 둔 채 날짜가 바뀔 때 지워져요.
+            기간을 정하면 그보다 오래된 기록을 자동으로 지워요.
           </div>
           <button className="tm-btn-small tm-btn-primary" type="button" style={{ marginTop: 12 }} onClick={saveRetention}>
             {confirmRetention ? '오래된 기록 삭제에 동의하고 저장' : '보관 기간 저장'}
@@ -904,7 +901,7 @@ export default function Settings({
             </button>
           </div>
           <div className="tm-settings-help tm-wide">
-            복원하면 활동 기록·규칙·설정이 백업 시점으로 바뀌어요. 복원 직전 상태는 자동으로 따로 보관해요.
+            복원하면 기록·규칙·설정이 백업 시점으로 돌아가요. 지금 상태는 따로 보관해요.
           </div>
         </div>
         </div>
@@ -915,9 +912,10 @@ export default function Settings({
           <div className="tm-card-title" style={{ marginBottom: 6 }}>
             진단 정보
           </div>
-          <pre style={{ fontSize: 11, color: 'var(--tm-ink-4)', whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: '4px 0' }}>
-            {data.diagnosticInfo}
-          </pre>
+          {/* 화면에는 버전만. 파일 위치 등 자세한 내용은 '진단 정보 복사'로 */}
+          <div style={{ fontSize: 11.5, color: 'var(--tm-ink-4)', margin: '4px 0' }}>
+            {data.diagnosticInfo.split('\n')[0]}
+          </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
             <button className="tm-btn-small tm-btn-primary" type="button" onClick={onRunDiagnostics}>
               진단 실행

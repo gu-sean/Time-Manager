@@ -27,7 +27,7 @@ _OWN_EXECUTABLES = frozenset({"timemanager.exe", "timemanagerweb.exe"})
 from time_manager.models import PRIVATE_REASON, PRIVATE_TITLE, ActiveTarget, Category, ClassifiedActivity
 from time_manager.notifications import Notifier, default_notifier
 from time_manager.platforms import PlatformMonitor
-from time_manager.rules import RuleClassifier, _domain_from_url, _matches_domain
+from time_manager.rules import RuleClassifier, _domain_from_url, _matches_domain, matches_app
 from time_manager.storage import ActivityStore
 
 
@@ -435,8 +435,7 @@ class ActivityTracker:
         # 앞에 보이는 창이 없으면 이름도 제목도 없음 (잠금 전환 중 등)
         if app_name in _LOCK_SCREEN_APPS or (app_name == "unknown" and not target.window_title):
             return True
-        excluded = {item.lower() for item in self.classifier.excluded_apps}
-        if app_name in excluded:
+        if matches_app(target.app_name, self.classifier.excluded_apps):
             return True
         domain = _domain_from_url(target.url)
         return bool(domain) and _matches_domain(domain, self.classifier.excluded_domains)

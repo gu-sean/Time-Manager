@@ -47,6 +47,20 @@ def _display_label(label: str) -> str:
     return f"{host}{port}{parts.path.rstrip('/')}" if host else label
 
 
+_WEEKDAYS = "월화수목금토일"
+
+
+def _day_label(day: date, today: date | None = None) -> str:
+    """화면의 날짜: 오늘 / 어제 / 12월 2일 (화) (해가 다르면 연도 포함)."""
+    today = today or date.today()
+    if day == today:
+        return "오늘"
+    if day == today - timedelta(days=1):
+        return "어제"
+    text = f"{day.month}월 {day.day}일 ({_WEEKDAYS[day.weekday()]})"
+    return text if day.year == today.year else f"{day.year}년 {text}"
+
+
 def _friendly_time(iso: str, today: date | None = None) -> str:
     """표시 형식: 오늘 15:00 / 어제 09:30 / 11월 3일 09:30 (해가 다르면 연도 포함)."""
     try:
