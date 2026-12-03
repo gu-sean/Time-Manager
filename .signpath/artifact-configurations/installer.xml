@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath 아티팩트 설정 "installer": Inno Setup 으로 만든 설치 파일(TimeManager-Setup-<버전>.exe) 서명.
+     SignPath 프로젝트의 Artifact Configurations 에 같은 내용으로 등록 -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="TimeManager-Setup-*.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

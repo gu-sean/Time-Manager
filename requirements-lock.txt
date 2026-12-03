@@ -1,0 +1,45 @@
+# 설치 파일 빌드에 쓰는 정확한 버전 (GitHub Actions 빌드와 같은 결과를 내기 위해 고정)
+# - requirements.txt 의 범위 안에서 확인한 버전. 올릴 때는 테스트와 설치본 확인 후 이 파일을 함께 갱신
+# - 설치: pip install -r requirements-lock.txt
+altgraph==0.17.5
+annotated-types==0.8.0
+anthropic==2.16.0
+anyio==4.16.0
+bottle==0.13.5
+cffi==2.1.1
+clr_loader==0.3.1
+comtypes==1.5.0
+cryptography==51.0.0
+docstring_parser==0.18.0
+h11==0.16.0
+httpcore2==2.17.0
+httpx2==2.17.0
+idna==3.20
+jaraco.classes==3.4.0
+jaraco.context==6.1.2
+jaraco.functools==4.6.0
+jiter==0.19.0
+keyring==25.7.0
+more-itertools==11.2.1
+opentelemetry-api==1.45.3
+packaging==26.4
+pefile==2024.8.26
+pillow==13.0.0
+proxy_tools==0.1.0
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+pyinstaller==6.21.0
+pyinstaller-hooks-contrib==2026.10
+pystray==0.19.5
+pythonnet==3.2.1
+pywebview==6.2.1
+pywin32-ctypes==0.2.3
+setuptools==84.2.1
+six==1.17.0
+sniffio==1.3.1
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uiautomation==2.0.29
+winotify==1.1.0

@@ -159,14 +159,15 @@ python -m pytest
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 이 필요합니다.
 
 ```powershell
-cd webui; npm run build; cd ..          # 화면을 먼저 빌드 (빌드 설정이 webui/dist 를 포함)
-pip install pyinstaller
+cd webui; npm ci; npm run build; cd ..  # 화면을 먼저 빌드 (빌드 설정이 webui/dist 를 포함)
+pip install -r requirements-lock.txt    # 빌드에 쓰는 정확한 버전 (PyInstaller 포함)
 python -m PyInstaller --noconfirm --clean time_manager_webview.spec
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\TimeManager.iss
 ```
 
 - 결과물: `dist\TimeManager\` 폴더(`TimeManager.exe` + `_internal\`), `installer\Output\TimeManager-Setup-<버전>.exe`
 - 버전은 `time_manager/__init__.py`, `installer/TimeManager.iss`, `version_info.txt` 에서 같은 값으로 맞춥니다 (테스트로 확인)
+- GitHub Actions([build.yml](.github/workflows/build.yml))가 `develop`·`main` 에 올릴 때마다 같은 순서로 테스트하고 설치 파일을 만듭니다. `v*` 태그는 SignPath 로 서명합니다 ([코드 서명 정책](CODE_SIGNING_POLICY.md)).
 
 ---
 
@@ -193,6 +194,13 @@ Time-Manager/
 ├── tests/                     # pytest 테스트
 ├── docs/screenshots/          # README 화면
 ├── installer/                 # Inno Setup 설치 스크립트
+├── .github/workflows/         # GitHub Actions 빌드 (테스트·설치 파일·서명)
+├── .signpath/                 # SignPath 서명 설정 (무엇을 서명할지)
+├── requirements-lock.txt      # 빌드에 쓰는 라이브러리 정확한 버전
 ├── time_manager_webview.spec  # PyInstaller 빌드 설정 (폴더 빌드)
 └── version_info.txt           # exe 버전 정보
 ```
+
+## 라이선스
+
+[MIT 라이선스](LICENSE)로 공개합니다. 누구나 자유롭게 쓰고 고치고 배포할 수 있으며, 저작권 표시와 라이선스 문구만 함께 남기면 됩니다.
