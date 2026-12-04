@@ -23,7 +23,7 @@
 
 ## 주요 기능
 
-### ⏱ 자동 기록
+### 자동 기록
 - 사용 중인 앱과 브라우저 주소를 자동으로 기록 (Chrome·Edge 에서 확인. Brave, Vivaldi, Opera, Firefox, Whale 은 확인 전)
   - 주소창만 읽음: 웹 페이지의 내용이나 주소창에 입력 중인 글은 저장하지 않음
 - **트레이 상주:** 창을 닫아도 계속 기록. 트레이 아이콘에서 열기·일시정지·종료 (설정에서 끌 수 있음)
@@ -38,14 +38,14 @@
 - **비공개 창**(Edge InPrivate, Chrome 시크릿 모드에서 확인)은 시간만 "비공개 창"으로 남기고 제목·주소는 저장하지 않음
 - 일시정지는 15분·1시간·다시 켤 때까지 중에서 선택 (사이드바, 트레이)
 
-### 📊 한눈에 보는 하루와 흐름
+### 한눈에 보는 하루와 흐름
 - **대시보드:** 사용 시간, 생산성 점수, 일간 목표 진행률, 시간대별 활동, 많이 쓴 앱·사이트 (앱·도메인 단위)
 - **리포트:** 이번 주 목표와, 최근 7일·30일·이번 달·원하는 기간의 추세, 요일·시간 히트맵, 요일별 패턴
 - **회고:** 하루의 대표 활동, 가장 큰 방해 요소, 정리가 필요한 항목, 집중 흐름
 - 그래프에 마우스를 올리거나 눌러 **언제, 얼마나** 썼는지 확인 (방향키 지원)
 - 기록을 CSV 로 내보내기
 
-### 🗂 내게 맞는 분류
+### 내게 맞는 분류
 - 도메인·앱·창 제목 키워드 규칙을 화면에서 추가·수정·삭제
   - 앱 이름은 화면에 보이는 대로(예: `Code`) 입력하면 되고, 도메인 칸에 주소를 통째로 붙여 넣어도 도메인만 저장
 - 처음에는 모두 **중립** — 내가 정한 것만 생산적·비생산적으로 분류
@@ -57,13 +57,13 @@
   - 한 사이트·앱의 기록을 **모두 삭제**
 - **지난 기록에도 적용:** 바뀔 내용을 먼저 확인한 뒤 현재 규칙을 적용. 직접 바꾼 분류는 유지하고, 적용 전에 자동 백업
 
-### 🎯 집중 돕기
+### 집중 돕기
 - 15·25·50분 집중 타이머 — 다른 화면에서도 남은 시간 표시
 - 비생산 활동이나 생산 활동이 오래 이어지면 알림 (1분 이하의 다른 창 전환은 이어진 것으로 봄)
 - 일일·주간 목표, 일간 목표 달성 알림, 하루 마무리 요약. 목표를 적용할 **요일** 선택 (예: 주말 제외)
 - 집중 타이머가 도는 동안 비생산 활동이 이어지면 알림
 
-### ✨ 맞춤 추천 · 코칭 · 질문
+### 맞춤 추천 · 코칭 · 질문
 - **분류 추천:** 아직 규칙이 없는 앱·사이트의 분류를 근거와 함께 제안. 확인한 뒤 한 번에 등록 가능
 - **코칭:** 하루 또는 최근 7일의 기록을 바탕으로 요약과 다음 행동 제안, 지난 결과 보기
 - **기록에 질문하기:** 평소 말투로 묻고 답을 확인
@@ -110,7 +110,7 @@
 - 앱 창은 앱 화면 밖으로 이동하지 않음: 링크나 파일을 창에 끌어다 놓아도 외부 페이지가 앱 기능(기록 읽기·삭제 등)을 쓸 수 없음. 화면에는 앱 파일만 실행되도록 콘텐츠 보안 정책(CSP) 적용
 - 그 밖의 연결: 업데이트 확인을 누르면 GitHub 에 접속. 앱 안에서 업데이트하면 내려받은 설치 파일이 릴리스의 SHA-256 과 같을 때만 실행. 앱이 비정상 종료되면 진단 정보를 클립보드에 복사하고 문제 신고 페이지를 염 (자동 전송 없음)
 
-> ⚠️ **암호화되지 않는 파일:** 백업(`.tmbak`)과 CSV 파일에는 창 제목·주소가 그대로 들어 있습니다. 실행 중인 활동 DB 도 암호화되지 않은 상태입니다. 공유 폴더나 클라우드에 둘 때 주의하세요.
+> **암호화되지 않는 파일:** 백업(`.tmbak`)과 CSV 파일에는 창 제목·주소가 그대로 들어 있습니다. 실행 중인 활동 DB 도 암호화되지 않은 상태입니다. 공유 폴더나 클라우드에 둘 때 주의하세요.
 
 ### 데이터 보호
 - 자동 백업(약 7일마다 앱을 시작하거나 켜 둔 채 날짜가 바뀔 때, 최근 4개 유지)과 수동 백업·복원
@@ -125,7 +125,7 @@
 **Windows 전용**입니다. 화면 표시에 **Microsoft Edge WebView2 런타임**이 필요합니다 (Windows 11 과 대부분의 Windows 10 에 기본 포함). 없으면 앱이 설치 페이지를 안내합니다.
 
 ### 설치 파일
-[Releases](https://github.com/gu-sean/Time-Manager/releases) 에서 `TimeManager-Setup-<버전>.exe` 를 내려받아 실행합니다.
+[Releases](https://github.com/gu-sean/Time-Manager/releases) 에서 `TimeManager-Setup-<버전>.exe` 를 내려받아 실행합니다. winget 으로도 설치할 수 있습니다: `winget install gu-sean.TimeManager`
 
 - 기존 버전 위에 바로 설치할 수 있습니다. 앱이 켜져 있으면 설치 프로그램이 **기록을 저장한 뒤 알아서 닫고** 설치를 계속합니다.
 - 앱 안의 **설정 → 진단 · 도움말 → 업데이트 확인**으로도 설치할 수 있습니다. 이때는 앱이 기록을 저장하고 알아서 종료합니다.
@@ -169,8 +169,8 @@ python -m PyInstaller --noconfirm --clean time_manager_webview.spec
 ```
 
 - 결과물: `dist\TimeManager\` 폴더(`TimeManager.exe` + `_internal\`), `installer\Output\TimeManager-Setup-<버전>.exe`
-- 버전은 `time_manager/__init__.py`, `installer/TimeManager.iss`, `version_info.txt` 에서 같은 값으로 맞춥니다 (테스트로 확인)
-- GitHub Actions([build.yml](.github/workflows/build.yml))가 `develop`·`main` 에 올릴 때마다 같은 순서로 테스트하고 설치 파일을 만듭니다. `v*` 태그는 SignPath 로 서명합니다 ([코드 서명 정책](CODE_SIGNING_POLICY.md)).
+- 버전은 `time_manager/__init__.py`, `installer/TimeManager.iss`, `version_info.txt`, `webui/package.json` 에서 같은 값으로 맞춥니다 (`webui` 는 `npm version <버전> --no-git-tag-version`, 테스트로 확인)
+- GitHub Actions([build.yml](.github/workflows/build.yml))가 `develop`·`main` 에 올릴 때마다 같은 순서로 테스트하고 설치 파일을 만듭니다.
 
 ---
 
@@ -197,16 +197,11 @@ Time-Manager/
 ├── tests/                     # pytest 테스트
 ├── docs/screenshots/          # README 화면
 ├── installer/                 # Inno Setup 설치 스크립트
-├── .github/workflows/         # GitHub Actions 빌드 (테스트·설치 파일·서명)
-├── .signpath/                 # SignPath 서명 설정 (무엇을 서명할지)
+├── .github/workflows/         # GitHub Actions 빌드 (테스트·설치 파일)
 ├── requirements-lock.txt      # 빌드에 쓰는 라이브러리 정확한 버전
 ├── time_manager_webview.spec  # PyInstaller 빌드 설정 (폴더 빌드)
 └── version_info.txt           # exe 버전 정보
 ```
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 ## 라이선스
 

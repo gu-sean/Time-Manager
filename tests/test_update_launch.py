@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import io
 import re
 from pathlib import Path
@@ -104,6 +105,11 @@ def test_the_version_is_the_same_everywhere() -> None:
     assert info.count(f"({numbers})") == 2  # filevers, prodvers
     assert info.count(f'"{__version__}.0"') == 2  # FileVersion, ProductVersion
     assert f"({__version__})" in info  # 상단 안내 주석
+
+    # 화면 코드(webui)의 버전도 앱과 같게: 다르면 어느 버전의 화면인지 헷갈림
+    package = json.loads((ROOT / "webui" / "package.json").read_text(encoding="utf-8"))
+    lock = json.loads((ROOT / "webui" / "package-lock.json").read_text(encoding="utf-8"))
+    assert package["version"] == lock["version"] == lock["packages"][""]["version"] == __version__
 
 
 def test_the_app_is_a_folder_build_with_no_launcher_process() -> None:

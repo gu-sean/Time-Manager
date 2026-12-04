@@ -1,7 +1,5 @@
 # 설치 파일 빌드 (Windows)
-# - develop·main 에 올릴 때: 테스트하고 설치 파일을 만들어 Actions 결과물로 남김 (서명 없음)
-# - v* 태그를 올릴 때: 위와 같이 만들고 SignPath 로 서명 (저장소 변수 SIGNPATH_ORGANIZATION_ID 와
-#   비밀 값 SIGNPATH_API_TOKEN 을 넣은 뒤부터). 서명 정책은 CODE_SIGNING_POLICY.md
+# - develop·main·v* 태그에 올릴 때: 테스트하고 설치 파일을 만들어 Actions 결과물로 남김
 # - 릴리스 게시는 사람이 함: 결과물을 받아 확인한 뒤 GitHub Releases 에 올림
 name: Build
 
@@ -23,9 +21,6 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     env:
-      SIGN: ${{ startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' }}
-      SIGNPATH_PROJECT: Time-Manager
-      SIGNPATH_POLICY: release-signing
       # Inno Setup 6.7.3 (Inno Setup 공식 GitHub 릴리스, Pyrsys B.V. 서명) 의 SHA-256
       INNO_URL: https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe
       INNO_SHA256: 9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732
@@ -73,38 +68,6 @@ jobs:
       - name: 앱 빌드 (PyInstaller)
         run: python -m PyInstaller --noconfirm --clean time_manager_webview.spec
 
-      # 서명 1: 앱 실행 파일 (dist/TimeManager/TimeManager.exe)
-      - name: 앱 폴더 올리기 (서명 요청용)
-        id: app-unsigned
-        if: env.SIGN == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: app-unsigned
-          path: dist/TimeManager
-          if-no-files-found: error
-
-      - name: 앱 실행 파일 서명 (SignPath)
-        if: env.SIGN == 'true'
-        uses: signpath/github-action-submit-signing-request@v2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ env.SIGNPATH_PROJECT }}
-          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
-          artifact-configuration-slug: app
-          github-artifact-id: ${{ steps.app-unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: dist/TimeManager-signed
-
-      - name: 서명된 앱 폴더로 바꾸기
-        if: env.SIGN == 'true'
-        run: |
-          Remove-Item -Recurse -Force dist/TimeManager
-          Move-Item dist/TimeManager-signed dist/TimeManager
-          $sig = Get-AuthenticodeSignature dist/TimeManager/TimeManager.exe
-          if ($sig.Status -ne 'Valid') { throw "앱 실행 파일 서명 확인 실패: $($sig.Status)" }
-
       - name: Inno Setup 설치
         run: |
           $setup = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
@@ -121,46 +84,12 @@ jobs:
           & $env:ISCC installer/TimeManager.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC 실패: $LASTEXITCODE" }
 
-      # 서명 2: 설치 파일 (installer/Output/TimeManager-Setup-<버전>.exe)
-      - name: 설치 파일 올리기 (서명 요청용)
-        id: setup-unsigned
-        if: env.SIGN == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: setup-unsigned
-          path: installer/Output/*.exe
-          if-no-files-found: error
-
-      - name: 설치 파일 서명 (SignPath)
-        if: env.SIGN == 'true'
-        uses: signpath/github-action-submit-signing-request@v2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ env.SIGNPATH_PROJECT }}
-          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
-          artifact-configuration-slug: installer
-          github-artifact-id: ${{ steps.setup-unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: installer/Signed
-
-      - name: 서명된 설치 파일로 바꾸기
-        if: env.SIGN == 'true'
-        run: |
-          Get-ChildItem installer/Signed/*.exe | ForEach-Object {
-            $sig = Get-AuthenticodeSignature $_.FullName
-            if ($sig.Status -ne 'Valid') { throw "설치 파일 서명 확인 실패: $($sig.Status)" }
-            Copy-Item $_.FullName installer/Output/ -Force
-          }
-
       - name: 설치 파일 해시 기록
         run: |
-          "| 파일 | SHA-256 | 서명 |`n|---|---|---|" | Out-File -Append -Encoding utf8 -FilePath $env:GITHUB_STEP_SUMMARY
+          "| 파일 | SHA-256 |`n|---|---|" | Out-File -Append -Encoding utf8 -FilePath $env:GITHUB_STEP_SUMMARY
           Get-ChildItem installer/Output/*.exe | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-            $signed = (Get-AuthenticodeSignature $_.FullName).Status
-            "| $($_.Name) | $hash | $signed |" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+            "| $($_.Name) | $hash |" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
           }
 
       - uses: actions/upload-artifact@v7
