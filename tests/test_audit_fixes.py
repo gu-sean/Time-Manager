@@ -141,7 +141,7 @@ def test_a_second_instance_never_touches_the_database(tmp_path: Path, monkeypatc
 
     app.run_webview(tmp_path)
 
-    assert shown == ["시간 관리 매니저"]
+    assert shown == ["Time Manager"]
 
 
 # -- 잘못된 입력 ----------------------------------------------------------------------

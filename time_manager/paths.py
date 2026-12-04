@@ -3,7 +3,9 @@ import sys
 from pathlib import Path
 
 
-APP_NAME = "TimeManager"
+APP_NAME = "TimeManager"  # 데이터 폴더·레지스트리 이름
+# 사람에게 보이는 앱 이름: 창 제목, 트레이, 알림, 설치 프로그램 (installer/TimeManager.iss 의 AppName 과 같게)
+DISPLAY_NAME = "Time Manager"
 
 
 def is_frozen() -> bool:

@@ -55,7 +55,7 @@ def test_notifications_get_the_app_icon(tmp_path):
 def test_notifications_are_sent_with_the_registered_id():
     from time_manager.notifications import APP_NAME, WindowsNotifier
 
-    assert WindowsNotifier().app_id == APP_ID == "TimeManager.App" and APP_NAME == "시간 관리 매니저"
+    assert WindowsNotifier().app_id == APP_ID == "TimeManager.App" and APP_NAME == "Time Manager"
 
 
 def test_a_missing_icon_does_not_stop_the_app(tmp_path):

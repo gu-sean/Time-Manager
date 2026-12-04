@@ -13,7 +13,9 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-WINDOW_TITLE = "시간 관리 매니저"
+from time_manager.paths import DISPLAY_NAME
+
+WINDOW_TITLE = DISPLAY_NAME
 # installer/TimeManager.iss 의 InitializeUninstall 과 같아야 함: 실행 중이면 제거 전에 종료를 안내 (설치는 알아서 닫음)
 INSTALLER_MUTEX = "TimeManagerAppRunning"
 _ERROR_ACCESS_DENIED = 5

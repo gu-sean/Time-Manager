@@ -1,4 +1,4 @@
-# 시간 관리 매니저 (Time Manager)
+# Time Manager
 
 **내가 시간을 어디에 쓰는지 자동으로 기록하고 보여주는 Windows 데스크톱 앱**입니다.
 

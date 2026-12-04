@@ -102,6 +102,79 @@ class TestBuiltinParser:
         with pytest.raises(QuestionError):
             _parse(question)
 
+    def test_the_refusal_quotes_the_words_as_typed(self) -> None:
+        with pytest.raises(QuestionError) as error:
+            _parse("오늘 날씨 어때")
+
+        assert str(error.value).startswith("'날씨 어때'은(는) 알아듣지 못했어요.")
+        assert "12월 3일" in str(error.value)  # 날짜로도 물을 수 있다고 안내
+
+
+class TestDates:
+    """날짜를 직접 말한 질문 (오늘: 2026-11-26)."""
+
+    @pytest.mark.parametrize(
+        "question,start,end",
+        [
+            ("2026년 1월 1일에 뭐 했어?", date(2026, 1, 1), date(2026, 1, 1)),
+            ("11월 3일 얼마나 썼어", date(2026, 11, 3), date(2026, 11, 3)),
+            ("11월3일에 유튜브 몇 시간 봤어", date(2026, 11, 3), date(2026, 11, 3)),
+            ("2026-11-20 사용 시간", date(2026, 11, 20), date(2026, 11, 20)),
+            ("11/24 생산 시간", date(2026, 11, 24), date(2026, 11, 24)),
+            ("11월 1일부터 11월 10일까지 사용 시간", date(2026, 11, 1), date(2026, 11, 10)),
+            ("11/20~11/25 얼마나 썼어", date(2026, 11, 20), date(2026, 11, 25)),
+            ("11월 1일부터 10일까지 사용 시간", date(2026, 11, 1), date(2026, 11, 10)),  # 끝 날짜의 월 생략
+            ("11월 24일 (화) 뭐 했어", date(2026, 11, 24), date(2026, 11, 24)),  # 화면의 날짜 표시 그대로
+            # 연도 없이 아직 오지 않은 날짜 → 작년의 그날
+            ("12월 25일에 뭐 했어", date(2025, 12, 25), date(2025, 12, 25)),
+        ],
+    )
+    def test_a_date_or_range(self, question: str, start: date, end: date) -> None:
+        spec = _parse(question)
+
+        assert (spec.start, spec.end) == (start, end)
+
+    def test_the_rest_of_the_question_still_counts(self) -> None:
+        spec = _parse("2026년 1월 1일에 뭐 했어?")
+        assert spec.group_by == "target"
+        assert _parse("11월 3일에 유튜브 몇 시간 봤어").targets == ("youtube.com",)
+        assert _parse("11/24 생산 시간").category is Category.PRODUCTIVE
+
+    def test_two_dates_can_be_compared(self) -> None:
+        spec = _parse("11월 24일이랑 11월 25일 비교해줘")
+
+        assert (spec.start, spec.end) == (date(2026, 11, 25), date(2026, 11, 25))
+        assert spec.compare == (date(2026, 11, 24), date(2026, 11, 24))
+
+    @pytest.mark.parametrize(
+        "question,message",
+        [
+            ("2월 30일에 뭐 했어", "2월 30일은(는) 없는 날짜예요."),
+            ("2026년 12월 25일 사용 시간", "2026년 12월 25일은(는) 아직 지나지 않았어요."),
+            ("11월 10일부터 11월 1일까지", "시작 날짜가 끝 날짜보다 늦어요."),
+            ("11월 1일부터 31일까지", "11월 31일은(는) 없는 날짜예요."),
+            ("11월 20일부터 28일까지", "11월 28일은(는) 아직 지나지 않았어요."),
+            ("2024년 1월 1일부터 2026년 1월 1일까지", "기간은 1일에서 366일 사이로"),
+            ("11월 3일 11월 4일 사용 시간", "기간 두 개를 비교하려면"),
+        ],
+    )
+    def test_impossible_dates_are_explained(self, question: str, message: str) -> None:
+        with pytest.raises(QuestionError) as error:
+            _parse(question)
+
+        assert message in str(error.value)
+
+    def test_days_ago_and_the_same_day_said_twice(self) -> None:
+        assert (_parse("3일 전에 뭐 했어").start, _parse("3일 전에 뭐 했어").end) == (date(2026, 11, 23),) * 2
+        assert (_parse("어제(11월 25일) 뭐 했어").start, _parse("어제(11월 25일) 뭐 했어").compare) == (
+            date(2026, 11, 25), None)
+        spec = _parse("11월 25일하고 11월 24일 비교")
+        assert spec.compare == (date(2026, 11, 24),) * 2
+
+    def test_recent_days_still_mean_a_count_of_days(self) -> None:
+        assert (_parse("최근 3일 동안 몇 시간").start, _parse("지난 10일 사용 시간").start) == (
+            date(2026, 11, 24), date(2026, 11, 17))
+
 
 def _spec(**changes: object) -> dict:
     data = {"answerable": True, "start": "2026-11-16", "end": "2026-11-22", "category": None,

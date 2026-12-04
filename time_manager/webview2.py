@@ -10,6 +10,8 @@ import sys
 import webbrowser
 from typing import Callable
 
+from time_manager.paths import DISPLAY_NAME
+
 _log = logging.getLogger(__name__)
 DOWNLOAD_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2/"
 # 정식판·베타·개발·카나리 (pywebview 가 확인하는 것과 같은 목록)
@@ -26,7 +28,7 @@ _LOCATIONS = (
 )
 MESSAGE = (
     "앱 화면을 표시하는 'Microsoft Edge WebView2 런타임'이 이 PC에 없어요.\n\n"
-    "'확인'을 누르면 설치 페이지를 열어요. 설치한 뒤 시간 관리 매니저를 다시 실행하세요."
+    f"'확인'을 누르면 설치 페이지를 열어요. 설치한 뒤 {DISPLAY_NAME}를 다시 실행하세요."
 )
 
 
@@ -67,7 +69,7 @@ def ensure_available() -> bool:
     try:
         import ctypes
 
-        answer = ctypes.windll.user32.MessageBoxW(None, MESSAGE, "시간 관리 매니저", 0x01 | 0x30)  # 확인/취소, 경고
+        answer = ctypes.windll.user32.MessageBoxW(None, MESSAGE, DISPLAY_NAME, 0x01 | 0x30)  # 확인/취소, 경고
         if answer == 1:
             webbrowser.open(DOWNLOAD_PAGE)
     except Exception:

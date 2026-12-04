@@ -11,6 +11,8 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
+from time_manager.paths import DISPLAY_NAME
+
 _log = logging.getLogger(__name__)
 _SW_RESTORE = 9
 _WM_QUERYENDSESSION = 0x0011
@@ -120,7 +122,7 @@ class TrayController:
 
         paused = lambda _: self.tracker.is_running and self.tracker.is_paused  # noqa: E731
         menu = pystray.Menu(
-            pystray.MenuItem("시간 관리 매니저 열기", lambda: self.show_window(), default=True),
+            pystray.MenuItem(f"{DISPLAY_NAME} 열기", lambda: self.show_window(), default=True),
             pystray.MenuItem("기록 다시 시작", lambda: self.resume(), visible=paused),
             pystray.MenuItem(
                 "기록 일시정지",
@@ -134,7 +136,7 @@ class TrayController:
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("종료", lambda: self.quit()),
         )
-        icon = pystray.Icon("TimeManager", Image.open(self.icon_path), "시간 관리 매니저", menu)
+        icon = pystray.Icon("TimeManager", Image.open(self.icon_path), DISPLAY_NAME, menu)
         self._watch_session_end(icon)
         return icon
 
@@ -191,6 +193,6 @@ class TrayController:
     def _show_first_hint(self) -> None:
         try:
             if self._icon is not None and self._take_first_hint():
-                self._icon.notify(HINT_MESSAGE, "시간 관리 매니저")
+                self._icon.notify(HINT_MESSAGE, DISPLAY_NAME)
         except Exception:
             _log.exception("could not show the tray hint")

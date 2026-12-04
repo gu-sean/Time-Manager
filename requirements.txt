@@ -1,6 +1,6 @@
 uiautomation>=2.0.20
 Pillow>=10.0.0
-# tray.py 가 창 메시지 처리를 바꿈: 새 버전은 확인한 뒤 올릴 것
+# tray.py changes how the window handles messages: check a new pystray version before raising this limit
 pystray>=0.19.5,<0.20
 winotify>=1.1.0
 pywebview>=6.0

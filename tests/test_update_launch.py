@@ -112,6 +112,26 @@ def test_the_version_is_the_same_everywhere() -> None:
     assert package["version"] == lock["version"] == lock["packages"][""]["version"] == __version__
 
 
+def test_the_app_name_is_the_same_everywhere() -> None:
+    """창 제목·트레이·알림·바로 가기·설치된 앱 목록이 모두 "Time Manager" (v1.3.4 는 바로 가기만 한국어였음)."""
+    from time_manager.paths import DISPLAY_NAME
+
+    installer = (ROOT / "installer" / "TimeManager.iss").read_text(encoding="utf-8-sig")
+    page = (ROOT / "webui" / "index.html").read_text(encoding="utf-8")
+    sidebar = (ROOT / "webui" / "src" / "components" / "Sidebar.tsx").read_text(encoding="utf-8")
+
+    assert DISPLAY_NAME == "Time Manager"
+    assert re.search(r'#define AppName "(.+)"', installer)[1] == DISPLAY_NAME
+    assert "UninstallDisplayName={#AppName}" in installer  # "Time Manager 버전 1.3.4" 가 아니라 이름만
+    assert f"<title>{DISPLAY_NAME}</title>" in page and f">{DISPLAY_NAME}</div>" in sidebar
+    # 예전 한국어 이름은 업데이트할 때 지우는 바로 가기에만 남음
+    old_name_lines = [line for line in installer.splitlines() if "시간 관리 매니저" in line]
+    assert old_name_lines and all(line.startswith("Type: files;") or line.startswith(";") for line in old_name_lines)
+    for source in (ROOT / "time_manager").rglob("*.py"):
+        code = [line for line in source.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#")]
+        assert not any("시간 관리 매니저" in line for line in code), source.name
+
+
 def test_the_app_is_a_folder_build_with_no_launcher_process() -> None:
     """파일 하나짜리 exe 의 실행기(부모)는 설치 프로그램이 앱을 닫을 때 앱을 강제 종료 → 암호화 못 함 (v1.3.2 까지).
 

@@ -1,6 +1,7 @@
-# 설치 파일 빌드에 쓰는 정확한 버전 (GitHub Actions 빌드와 같은 결과를 내기 위해 고정)
-# - requirements.txt 의 범위 안에서 확인한 버전. 올릴 때는 테스트와 설치본 확인 후 이 파일을 함께 갱신
-# - 설치: pip install -r requirements-lock.txt
+# Exact versions used to build the installer (pinned so GitHub Actions builds match local builds)
+# - Checked within the ranges in requirements.txt. Update this file together after testing a new installer.
+# - Install: pip install -r requirements-lock.txt
+# (Comments are in English: some tools read this file with the system encoding, e.g. cp949 on Korean Windows.)
 altgraph==0.17.5
 annotated-types==0.8.0
 anthropic==2.16.0

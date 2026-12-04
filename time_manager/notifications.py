@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from time_manager.paths import DISPLAY_NAME
+
 _log = logging.getLogger(__name__)
 
 
@@ -21,7 +23,7 @@ _AUMID_KEY = "Software\\Classes\\AppUserModelId\\{}"
 # 알림을 보내는 앱 ID. v1.3.0 까지 쓰던 "시간 관리 매니저" 는 Windows 가 아이콘 없이 기억해 두어
 # 등록해도 아이콘이 나오지 않음 → 새 ID 를 쓰고, 화면에 보이는 이름은 등록 정보로 지정
 APP_ID = "TimeManager.App"
-APP_NAME = "시간 관리 매니저"
+APP_NAME = DISPLAY_NAME
 
 
 def register_app_identity(icon: Path, data_dir: Path, app_id: str = APP_ID, display_name: str = APP_NAME) -> bool:

@@ -103,7 +103,7 @@ export default function Sidebar({ activePage, onSelectPage, tracking, onToggleTr
       <div className="tm-brand">
         <img className="tm-brand-icon" src={brandIcon} alt="" width={30} height={30} />
         <div>
-          <div className="tm-brand-name">시간 관리 매니저</div>
+          <div className="tm-brand-name">Time Manager</div>
           <div className="tm-brand-version">v{appVersion ?? '…'}</div>
         </div>
       </div>

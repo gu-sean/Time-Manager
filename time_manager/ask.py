@@ -52,7 +52,7 @@ _KOREAN_ALIASES = {
 # 임의 조각의 결합은 금지: 요가·지도 같은 실제 단어까지 삼켜 전체 합계를 답하게 됨
 _WHOLE_WORDS = frozenset(
     "은 는 이 가 을 를 에 의 로 도 만 랑 과 와 에서 에는 에도 으로 이랑 중 중에 때 건 거 것 적 적인 인 분 "
-    "나 좀 줘 일간 동안에 그리고 야 요 지 죠 였어 이야 인지".split()
+    "나 좀 줘 일간 동안에 그리고 하고 야 요 지 죠 였어 이야 인지".split()
 )
 _STEMS = (
     "얼마나|얼마|몇|시간|총|합계|전체|사용|활동|기록|앱|사이트|프로그램|정도|동안|내가|나는|"
@@ -67,6 +67,57 @@ _HARMLESS = re.compile(f"(?:{_STEMS})(?:{_STEMS}|{_SUFFIXES})*")
 
 def _is_harmless(word: str) -> bool:
     return word in _WHOLE_WORDS or bool(_HARMLESS.fullmatch(word))
+
+
+# 날짜 하나: "2026년 1월 1일", "12월 2일", "2026-01-01", "12/2"
+_DATE = (
+    r"(?:(?P<{p}y>\d{{4}})\s*년\s*)?(?P<{p}m>\d{{1,2}})\s*월\s*(?P<{p}d>\d{{1,2}})\s*일"
+    r"|(?P<{p}iy>\d{{4}})[-./](?P<{p}im>\d{{1,2}})[-./](?P<{p}id>\d{{1,2}})"
+    r"|(?<![\d/])(?P<{p}sm>\d{{1,2}})/(?P<{p}sd>\d{{1,2}})(?![\d/])"
+)
+# 화면의 날짜를 그대로 옮겨 써도 됨: "12월 2일 (화)"
+_WEEKDAY = r"(?:\s*\([월화수목금토일]\))?"
+_ONE_DATE = rf"(?:{_DATE.format(p='a')}){_WEEKDAY}(?:에는|에|날|부터|까지)?"
+# 끝 날짜는 월을 빼고 말해도 됨: "11월 1일부터 10일까지"
+_DATE_RANGE = (
+    rf"(?:{_DATE.format(p='a')}){_WEEKDAY}\s*(?:부터|에서|~)\s*"
+    rf"(?:{_DATE.format(p='b')}|(?P<bdd>\d{{1,2}})\s*일){_WEEKDAY}(?:\s*까지)?"
+)
+
+
+def _same_month_day(first: date, day: str, today: date) -> date:
+    try:
+        found = first.replace(day=int(day))
+    except ValueError:
+        raise QuestionError(f"{first.month}월 {int(day)}일은(는) 없는 날짜예요. 날짜를 확인해주세요.") from None
+    if found > today:
+        raise QuestionError(f"{first.month}월 {int(day)}일은(는) 아직 지나지 않았어요.")
+    return found
+
+
+def _date_of(match: re.Match[str], prefix: str, today: date) -> date:
+    """연도를 말하지 않으면 오늘 이전의 가장 가까운 그 날짜 (1월에 "12월 30일" → 작년)."""
+    groups = match.groupdict()
+    for year_key, month_key, day_key in (("y", "m", "d"), ("iy", "im", "id"), (None, "sm", "sd")):
+        month = groups.get(prefix + month_key)
+        if month is None:
+            continue
+        year = groups.get(prefix + year_key) if year_key else None
+        day = groups[prefix + day_key]
+        text = f"{year + '년 ' if year else ''}{int(month)}월 {int(day)}일"
+        try:
+            found = date(int(year) if year else today.year, int(month), int(day))
+        except ValueError:
+            raise QuestionError(f"{text}은(는) 없는 날짜예요. 날짜를 확인해주세요.") from None
+        if not year and found > today:
+            try:
+                found = found.replace(year=today.year - 1)
+            except ValueError:  # 2월 29일
+                raise QuestionError(f"{text}은(는) 없는 날짜예요. 날짜를 확인해주세요.") from None
+        if found > today:
+            raise QuestionError(f"{text}은(는) 아직 지나지 않았어요.")
+        return found
+    raise QuestionError("날짜를 확인해주세요.")
 
 
 def parse_local(question: str, target_names: Sequence[str], today: date) -> QuerySpec:
@@ -90,6 +141,23 @@ def parse_local(question: str, target_names: Sequence[str], today: date) -> Quer
         if not 1 <= days <= MAX_RANGE_DAYS:
             raise QuestionError(f"기간은 1일에서 {MAX_RANGE_DAYS}일 사이로 물어보세요.")
         periods.append((today - timedelta(days=days - 1), today))
+    # 날짜를 직접 말한 기간: "12월 1일부터 12월 3일까지", "2026년 1월 1일에"
+    while match := take(_DATE_RANGE):
+        first = _date_of(match, "a", today)
+        last = _same_month_day(first, match["bdd"], today) if match["bdd"] else _date_of(match, "b", today)
+        if first > last:
+            raise QuestionError("시작 날짜가 끝 날짜보다 늦어요. 날짜를 확인해주세요.")
+        if (last - first).days + 1 > MAX_RANGE_DAYS:
+            raise QuestionError(f"기간은 1일에서 {MAX_RANGE_DAYS}일 사이로 물어보세요.")
+        periods.append((first, last))
+    while match := take(_ONE_DATE):
+        day = _date_of(match, "a", today)
+        periods.append((day, day))
+    while match := take(r"(\d{1,3})\s*일\s*전(?:에는|에)?"):
+        days = int(match.group(1))
+        if not 1 <= days <= MAX_RANGE_DAYS:
+            raise QuestionError(f"기간은 1일에서 {MAX_RANGE_DAYS}일 사이로 물어보세요.")
+        periods.append((today - timedelta(days=days),) * 2)
     for pattern, period in (
         (r"지난\s*주|저번\s*주", (monday - timedelta(days=7), monday - timedelta(days=1))),
         (r"이번\s*주", (monday, today)),
@@ -102,6 +170,8 @@ def parse_local(question: str, target_names: Sequence[str], today: date) -> Quer
     ):
         if take(pattern):
             periods.append(period)
+    # 같은 날을 두 번 말한 것은 하나: "어제(11월 25일)"
+    periods = list(dict.fromkeys(periods))
     # 표현은 하나씩 나열: 아무 어미나 삼키는 패턴은 실제 단어를 가림
     comparing = False
     while take(r"비교(?:해\s*줘|해\s*주세요|해\s*봐|해서|하면|해)?|대비(?:해서)?|보다|차이(?:가|는)?"):
@@ -177,7 +247,7 @@ def parse_local(question: str, target_names: Sequence[str], today: date) -> Quer
     unknown = [word for word in re.findall(r"[a-z0-9가-힣]+", text) if not _is_harmless(word)]
     if unknown:
         raise QuestionError(
-            f"'{', '.join(unknown[:3])}'을(를) 이해하지 못했어요. 기간(오늘, 지난주, 최근 N일), "
+            f"'{' '.join(unknown[:3])}'은(는) 알아듣지 못했어요. 기간(오늘, 지난주, 최근 N일, 12월 3일), "
             "분류(생산적·비생산적), 기록에 있는 앱·사이트 이름으로 물어보세요."
         )
     return QuerySpec(

@@ -20,6 +20,8 @@ OutputDir=Output
 OutputBaseFilename=TimeManager-Setup-{#AppVersion}
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
+; 설치된 앱 목록의 이름: "Time Manager 버전 1.3.4" 대신 앱 이름 그대로 (버전은 따로 표시됨)
+UninstallDisplayName={#AppName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -42,7 +44,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 ; "설치 준비" 화면: 기본 문구 대신 쉬운 말로
-korean.ApplicationsFound=시간 관리 매니저가 켜져 있어요. 그대로 다음을 누르면 기록을 안전하게 저장한 뒤 앱을 닫고 설치를 계속해요.
+korean.ApplicationsFound=Time Manager가 켜져 있어요. 그대로 다음을 누르면 기록을 안전하게 저장한 뒤 앱을 닫고 설치를 계속해요.
 korean.CloseApplications=앱을 자동으로 닫기(&A)
 korean.DontCloseApplications=닫지 않기(&D)
 korean.ErrorCloseApplications=앱을 자동으로 닫지 못했어요. 트레이 아이콘을 오른쪽 클릭해 "종료"를 누른 뒤 다음을 눌러 주세요.
@@ -55,10 +57,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [InstallDelete]
 ; 이전 버전의 라이브러리가 섞이지 않게 매번 새로 넣음
 Type: filesandordirs; Name: "{app}\_internal"
-; v1.3.3 까지의 영어 이름 바로 가기 (지금은 "시간 관리 매니저")
-Type: files; Name: "{group}\Time Manager.lnk"
-Type: files; Name: "{autodesktop}\Time Manager.lnk"
-Type: files; Name: "{group}\{cm:UninstallProgram,Time Manager}.lnk"
+; v1.3.4 의 한국어 이름 바로 가기 (지금은 앱 이름과 같은 "Time Manager")
+Type: files; Name: "{group}\시간 관리 매니저.lnk"
+Type: files; Name: "{autodesktop}\시간 관리 매니저.lnk"
+Type: files; Name: "{group}\{cm:UninstallProgram,시간 관리 매니저}.lnk"
 
 [Files]
 ; 폴더 빌드 (TimeManager.exe + _internal\): v1.3.2 까지는 파일 하나짜리 exe
@@ -71,15 +73,15 @@ Root: HKCU; Subkey: "Software\Classes\AppUserModelId\TimeManager.App"; Flags: un
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "TimeManager"; Flags: uninsdeletevalue
 
 [Icons]
-; 화면의 앱 이름과 같게: Windows 검색에서 "시간" 으로도 찾음
-Name: "{group}\시간 관리 매니저"; Filename: "{app}\{#AppExe}"
-Name: "{group}\{cm:UninstallProgram,시간 관리 매니저}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\시간 관리 매니저"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+; 앱 이름은 어디서나 "Time Manager" (창 제목·트레이·알림·설치된 앱 목록과 같게)
+Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
 ; 탐색기를 거쳐 실행: 새 앱은 설치 프로그램이 아니라 바탕 화면의 환경을 받음
 ; - v1.1.0 의 업데이트 버튼은 이전 exe 의 임시 폴더 정보를 설치 프로그램에 넘김 → 직접 실행하면 시작 실패
-Filename: "{win}\explorer.exe"; Parameters: """{app}\{#AppExe}"""; Description: "{cm:LaunchProgram,시간 관리 매니저}"; Flags: nowait postinstall skipifsilent
+Filename: "{win}\explorer.exe"; Parameters: """{app}\{#AppExe}"""; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 // 설치 창을 처음 보일 때 맨 앞으로
@@ -137,7 +139,7 @@ begin
   Result := True;
   while CheckForMutexes('TimeManagerAppRunning') do
   begin
-    if MsgBox('시간 관리 매니저가 켜져 있어요.' + #13#10#13#10 +
+    if MsgBox('{#AppName}가 켜져 있어요.' + #13#10#13#10 +
               '작업 표시줄 오른쪽의 트레이 아이콘을 오른쪽 클릭해 "종료"를 누른 뒤 "확인"을 눌러 주세요.',
               mbInformation, MB_OKCANCEL) = IDCANCEL then
     begin
