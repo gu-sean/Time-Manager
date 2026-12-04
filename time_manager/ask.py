@@ -45,6 +45,11 @@ _KOREAN_ALIASES = {
     "youtube": ("유튜브",), "netflix": ("넷플릭스",), "github": ("깃허브", "깃헙"),
     "instagram": ("인스타그램", "인스타"), "notion": ("노션",), "slack": ("슬랙",),
     "naver": ("네이버",), "google": ("구글",), "discord": ("디스코드",), "kakaotalk": ("카카오톡", "카톡"),
+    # 실행 파일 이름 (chrome.exe → chrome). "워드" 처럼 다른 낱말(키워드) 안에 들어가는 이름은 넣지 않음
+    "chrome": ("크롬",), "msedge": ("엣지",), "whale": ("웨일",), "firefox": ("파이어폭스",),
+    "excel": ("엑셀",), "powerpnt": ("파워포인트", "피피티"), "code": ("vs코드",), "spotify": ("스포티파이",),
+    "steam": ("스팀",), "telegram": ("텔레그램",), "twitch": ("트위치",), "chatgpt": ("챗지피티",),
+    "claude": ("클로드",), "facebook": ("페이스북",), "twitter": ("트위터",), "coupang": ("쿠팡",),
 }
 # 남은 단어를 무시해도 되는 경우
 # - ``_WHOLE_WORDS`` 에 통째로 있는 단어
@@ -120,6 +125,71 @@ def _date_of(match: re.Match[str], prefix: str, today: date) -> date:
     raise QuestionError("날짜를 확인해주세요.")
 
 
+# "11월에", "2026년 3월", "11월달" (날짜까지 말한 것은 앞에서 처리됨, 뒤에 숫자가 오면 날짜를 잘못 쓴 것)
+_MONTH = r"(?<!\d)(?:(?P<y>\d{4})\s*년\s*)?(?P<m>\d{1,2})\s*월(?:\s*달)?(?:에는|에|엔)?(?!\s*\d)"
+# "월요일에", "지난주 금요일", "이번 주 화요일", "지난 금요일"
+_WEEKDAY_NAMES = "월화수목금토일"
+_WEEKDAY_OF = r"(?<![가-힣])(?:(?P<week>지난|저번|이번)\s*주\s*|(?P<last>지난|저번|이번)\s*)?(?P<w>[월화수목금토일])요일(?:날)?(?:에는|에|엔)?"
+_WEEKEND = r"(?<![가-힣])(?:(?P<week>지난|저번|이번)\s*)?주말(?:에는|에|엔)?"
+# "1일에", "15일날" (조사가 있어야 함: "3일 동안" 은 날짜가 아님)
+_DAY_OF_MONTH = r"(?<![\d/.\-])(?P<d>\d{1,2})\s*일(?:에는|에|날에|날)(?![가-힣])"
+
+
+def _month_of(match: re.Match[str], today: date) -> tuple[date, date]:
+    """연도를 말하지 않으면 오늘 이전의 가장 가까운 그 달 (1월에 "11월" → 작년). 이번 달은 오늘까지."""
+    month = int(match["m"])
+    if not 1 <= month <= 12:
+        raise QuestionError(f"{month}월은(는) 없는 달이에요. 날짜를 확인해주세요.")
+    year = int(match["y"]) if match["y"] else today.year
+    if not match["y"] and month > today.month:
+        year -= 1
+    first = date(year, month, 1)
+    if first > today:
+        raise QuestionError(f"{year}년 {month}월은(는) 아직 오지 않았어요.")
+    last = (first.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    return first, min(last, today)
+
+
+def _weekday_of(match: re.Match[str], today: date) -> date:
+    index = _WEEKDAY_NAMES.index(match["w"])
+    monday = today - timedelta(days=today.weekday())
+    if "이번" in (match["week"], match["last"]):
+        found = monday + timedelta(days=index)
+        if found > today:
+            raise QuestionError(f"이번 주 {match['w']}요일은 아직 오지 않았어요.")
+        return found
+    if match["week"]:  # 지난주·저번 주
+        return monday - timedelta(days=7 - index)
+    # 그냥 "금요일" 은 오늘을 포함한 가장 가까운 그 요일, "지난 금요일" 은 오늘을 빼고
+    back = (today.weekday() - index) % 7
+    return today - timedelta(days=back or (7 if match["last"] else 0))
+
+
+def _weekend_of(match: re.Match[str], today: date) -> tuple[date, date]:
+    saturday = today - timedelta(days=today.weekday()) + timedelta(days=5)
+    if match["week"] == "이번":
+        if saturday > today:
+            raise QuestionError("이번 주말은 아직 오지 않았어요.")
+    elif match["week"] or saturday > today:  # 지난 주말, 또는 주중에 말한 "주말"
+        saturday -= timedelta(days=7)
+    return saturday, min(saturday + timedelta(days=1), today)
+
+
+def _day_of_month(match: re.Match[str], today: date) -> date:
+    """이번 달의 그날, 아직 오지 않았으면 지난달의 그날."""
+    day = int(match["d"])
+    for month_start in (today.replace(day=1), (today.replace(day=1) - timedelta(days=1)).replace(day=1)):
+        try:
+            found = month_start.replace(day=day)
+        except ValueError:
+            continue
+        if found <= today:
+            return found
+    if 1 <= day <= 31:
+        raise QuestionError(f"{today.month}월 {day}일은(는) 아직 지나지 않았어요.")
+    raise QuestionError(f"{day}일은(는) 없는 날짜예요. 날짜를 확인해주세요.")
+
+
 def parse_local(question: str, target_names: Sequence[str], today: date) -> QuerySpec:
     text = " ".join(question.lower().split())
     if not text:
@@ -141,6 +211,9 @@ def parse_local(question: str, target_names: Sequence[str], today: date) -> Quer
         if not 1 <= days <= MAX_RANGE_DAYS:
             raise QuestionError(f"기간은 1일에서 {MAX_RANGE_DAYS}일 사이로 물어보세요.")
         periods.append((today - timedelta(days=days - 1), today))
+    # "작년 12월 25일", "올해 3월" → 연도를 숫자로 바꿔 아래 날짜 규칙이 처리
+    text = re.sub(r"작년\s*(?=\d{1,2}\s*월)", f"{today.year - 1}년 ", text)
+    text = re.sub(r"(?:올해|금년)\s*(?=\d{1,2}\s*월)", f"{today.year}년 ", text)
     # 날짜를 직접 말한 기간: "12월 1일부터 12월 3일까지", "2026년 1월 1일에"
     while match := take(_DATE_RANGE):
         first = _date_of(match, "a", today)
@@ -158,7 +231,24 @@ def parse_local(question: str, target_names: Sequence[str], today: date) -> Quer
         if not 1 <= days <= MAX_RANGE_DAYS:
             raise QuestionError(f"기간은 1일에서 {MAX_RANGE_DAYS}일 사이로 물어보세요.")
         periods.append((today - timedelta(days=days),) * 2)
+    # "3일 동안", "5일간" = 최근 N일 (날짜는 앞에서 모두 처리됨)
+    while match := take(r"(?<!\d)(\d{1,3})\s*일\s*(?:간|동안)"):
+        days = int(match.group(1))
+        if not 1 <= days <= MAX_RANGE_DAYS:
+            raise QuestionError(f"기간은 1일에서 {MAX_RANGE_DAYS}일 사이로 물어보세요.")
+        periods.append((today - timedelta(days=days - 1), today))
+    while match := take(_MONTH):
+        periods.append(_month_of(match, today))
+    while match := take(_DAY_OF_MONTH):
+        periods.append((_day_of_month(match, today),) * 2)
+    # 요일·주말은 "지난주"·"이번 주" 보다 먼저: "지난주 금요일" 을 지난주 전체로 읽지 않게
+    while match := take(_WEEKDAY_OF):
+        periods.append((_weekday_of(match, today),) * 2)
+    while match := take(_WEEKEND):
+        periods.append(_weekend_of(match, today))
     for pattern, period in (
+        (r"올해|금년", (today.replace(month=1, day=1), today)),
+        (r"작년|지난해", (date(today.year - 1, 1, 1), date(today.year - 1, 12, 31))),
         (r"지난\s*주|저번\s*주", (monday - timedelta(days=7), monday - timedelta(days=1))),
         (r"이번\s*주", (monday, today)),
         (r"지난\s*달|저번\s*달", ((month_start - timedelta(days=1)).replace(day=1), month_start - timedelta(days=1))),
@@ -247,7 +337,7 @@ def parse_local(question: str, target_names: Sequence[str], today: date) -> Quer
     unknown = [word for word in re.findall(r"[a-z0-9가-힣]+", text) if not _is_harmless(word)]
     if unknown:
         raise QuestionError(
-            f"'{' '.join(unknown[:3])}'은(는) 알아듣지 못했어요. 기간(오늘, 지난주, 최근 N일, 12월 3일), "
+            f"'{' '.join(unknown[:3])}'은(는) 알아듣지 못했어요. 기간(오늘, 지난주, 최근 N일, 12월 3일, 월요일), "
             "분류(생산적·비생산적), 기록에 있는 앱·사이트 이름으로 물어보세요."
         )
     return QuerySpec(

@@ -5,7 +5,7 @@
 ; AppVersion 은 time_manager/__version__ 과 일치시킬 것
 
 #define AppName "Time Manager"
-#define AppVersion "1.3.4"
+#define AppVersion "1.3.5"
 #define AppExe "TimeManager.exe"
 
 [Setup]

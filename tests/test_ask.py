@@ -73,7 +73,7 @@ class TestBuiltinParser:
         [
             "지난주 코딩 몇 시간 했어?",  # 모르는 개념은 무시하면 안 됨
             "지난주 틱톡 얼마나 봤어",  # 기록에 없음
-            "3월에 얼마나 썼어",
+            "어제 오후에 얼마나 썼어",  # 시간대 조건은 아직 없음
             # 비교는 서로 다른 두 기간이 필요하고 합계만 가능
             "지난주 비교해줘",
             "지난주 이번 주 얼마나 썼어",
@@ -174,6 +174,73 @@ class TestDates:
     def test_recent_days_still_mean_a_count_of_days(self) -> None:
         assert (_parse("최근 3일 동안 몇 시간").start, _parse("지난 10일 사용 시간").start) == (
             date(2026, 11, 24), date(2026, 11, 17))
+        assert (_parse("3일 동안 유튜브 얼마나 봤어").start, _parse("5일간 사용 시간").start) == (
+            date(2026, 11, 24), date(2026, 11, 22))
+
+
+class TestMonthsWeekdaysAndYears:
+    """달·요일·주말·올해·작년 (오늘: 2026-11-26 목요일)."""
+
+    @pytest.mark.parametrize(
+        "question,start,end",
+        [
+            ("10월에 뭐 했어?", date(2026, 10, 1), date(2026, 10, 31)),
+            ("11월달에 얼마나 썼어", date(2026, 11, 1), TODAY),  # 이번 달은 오늘까지
+            ("12월에 유튜브 얼마나 봤어", date(2025, 12, 1), date(2025, 12, 31)),  # 아직 안 온 달 → 작년
+            ("2025년 2월 사용 시간", date(2025, 2, 1), date(2025, 2, 28)),
+            ("올해 3월 생산 시간", date(2026, 3, 1), date(2026, 3, 31)),
+            ("작년 12월 25일에 뭐 했어", date(2025, 12, 25), date(2025, 12, 25)),
+            ("올해 사용 시간", date(2026, 1, 1), TODAY),
+            ("작년 생산 시간", date(2025, 1, 1), date(2025, 12, 31)),
+            ("월요일에 뭐 했어?", date(2026, 11, 23), date(2026, 11, 23)),
+            ("목요일 사용 시간", TODAY, TODAY),  # 오늘이 그 요일이면 오늘
+            ("금요일에 유튜브 얼마나 봤어", date(2026, 11, 20), date(2026, 11, 20)),
+            ("지난 목요일 사용 시간", date(2026, 11, 19), date(2026, 11, 19)),  # "지난" 은 오늘 제외
+            ("지난주 금요일에 뭐 했어", date(2026, 11, 20), date(2026, 11, 20)),
+            ("이번 주 화요일 사용 시간", date(2026, 11, 24), date(2026, 11, 24)),
+            ("주말에 유튜브 얼마나 봤어?", date(2026, 11, 21), date(2026, 11, 22)),
+            ("지난 주말에 뭐 했어", date(2026, 11, 21), date(2026, 11, 22)),
+            ("1일에 뭐 했어", date(2026, 11, 1), date(2026, 11, 1)),
+            ("30일에 뭐 했어", date(2026, 10, 30), date(2026, 10, 30)),  # 아직 안 온 날 → 지난달
+            ("31일에 뭐 했어", date(2026, 10, 31), date(2026, 10, 31)),
+        ],
+    )
+    def test_periods(self, question: str, start: date, end: date) -> None:
+        spec = _parse(question)
+
+        assert (spec.start, spec.end) == (start, end)
+
+    def test_the_rest_of_the_question_still_counts(self) -> None:
+        assert _parse("지난주 금요일에 유튜브 얼마나 봤어").targets == ("youtube.com",)
+        assert _parse("월요일에 뭐 했어").group_by == "target"
+        assert _parse("무슨 요일에 가장 많이 썼어").group_by == "day"  # 요일 이름이 아님
+        spec = _parse("10월이랑 11월 비교해줘")
+        assert (spec.start, spec.end, spec.compare) == (
+            date(2026, 11, 1), TODAY, (date(2026, 10, 1), date(2026, 10, 31)))
+
+    @pytest.mark.parametrize(
+        "question,message",
+        [
+            ("13월에 뭐 했어", "13월은(는) 없는 달이에요."),
+            ("2027년 1월 사용 시간", "2027년 1월은(는) 아직 오지 않았어요."),
+            ("이번 주 금요일 사용 시간", "이번 주 금요일은 아직 오지 않았어요."),
+            ("이번 주말 사용 시간", "이번 주말은 아직 오지 않았어요."),
+            ("0일에 뭐 했어", "0일은(는) 없는 날짜예요."),
+        ],
+    )
+    def test_impossible_periods_are_explained(self, question: str, message: str) -> None:
+        with pytest.raises(QuestionError) as error:
+            _parse(question)
+
+        assert message in str(error.value)
+
+    def test_korean_app_names(self) -> None:
+        names = ["chrome.exe", "msedge.exe", "Winword.exe"]
+
+        assert parse_local("오늘 크롬 몇 분 썼어", names, TODAY).targets == ("chrome.exe",)
+        assert parse_local("엣지 사용 시간", names, TODAY).targets == ("msedge.exe",)
+        with pytest.raises(QuestionError):  # "워드" 는 키워드·패스워드 안에도 있어 넣지 않음
+            parse_local("키워드 검색 시간", names, TODAY)
 
 
 def _spec(**changes: object) -> dict:

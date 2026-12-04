@@ -4,18 +4,18 @@
 # (Comments are in English: some tools read this file with the system encoding, e.g. cp949 on Korean Windows.)
 altgraph==0.17.5
 annotated-types==0.8.0
-anthropic==2.16.0
+anthropic==2.17.0
 anyio==4.16.0
 bottle==0.13.5
 cffi==2.1.1
 clr_loader==0.3.1
 comtypes==1.5.0
-cryptography==51.0.0
+cryptography==51.0.1
 docstring_parser==0.18.0
 h11==0.16.0
-httpcore2==2.17.0
-httpx2==2.17.0
-idna==3.20
+httpcore2==2.18.0
+httpx2==2.18.0
+idna==3.21
 jaraco.classes==3.4.0
 jaraco.context==6.1.2
 jaraco.functools==4.6.0
@@ -30,7 +30,7 @@ proxy_tools==0.1.0
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
-pyinstaller==6.21.0
+pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.10
 pystray==0.19.5
 pythonnet==3.2.1
