@@ -30,6 +30,34 @@ def fit(work_area: tuple[int, int] | None) -> tuple[tuple[int, int], tuple[int, 
     return size, (min(MIN_SIZE[0], size[0]), min(MIN_SIZE[1], size[1]))
 
 
+# DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+_PER_MONITOR_V2 = -4
+
+
+def use_per_monitor_dpi() -> bool:
+    """화면 배율이 바뀌거나 배율이 다른 모니터로 옮겨도 선명하게 다시 그림 (모니터별 DPI v2). 창을 만들기 전에 호출.
+
+    - pywebview 는 시작할 때 SetProcessDPIAware(시스템 DPI)를 부름 → 켜진 채로 배율이 바뀌면 Windows 가 창 그림을
+      늘려 글자가 흐려졌음. 그보다 먼저 정하면 pywebview 의 호출은 무시되고, 창과 페이지가 새 배율로 다시 그려짐
+    - 소스로 실행할 때는 python.exe 가 이미 같은 설정이라 이 호출은 실패해도 됨 (설치본만 해당)
+    - Windows 10 1703 보다 오래된 Windows 에는 이 함수가 없음 → 예전처럼 시스템 DPI
+    """
+    if not sys.platform.startswith("win"):
+        return False
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        set_context = user32.SetProcessDpiAwarenessContext
+    except (AttributeError, OSError):
+        return False
+    set_context.argtypes = [ctypes.c_void_p]
+    set_context.restype = wintypes.BOOL
+    if set_context(ctypes.c_void_p(_PER_MONITOR_V2)):
+        _log.info("DPI: per-monitor v2")
+        return True
+    _log.info("DPI: already set for this process (error %d)", ctypes.get_last_error())
+    return False
+
+
 class _MonitorInfo(ctypes.Structure):
     _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
                 ("dwFlags", wintypes.DWORD)]

@@ -550,7 +550,17 @@ function TrackingCard({ data, onSave }: { data: SettingsData; onSave: (changes: 
           기준 저장
         </button>
       </div>
+      <UnsavedHint show={idleMinutes !== data.idleMinutes} />
     </div>
+  );
+}
+
+/** 입력을 바꿨지만 아직 저장하지 않았을 때. 토글은 바로 저장되지만 숫자 입력은 버튼을 눌러야 해서 헷갈리기 쉬움 */
+function UnsavedHint({ show }: { show: boolean }) {
+  return (
+    <span className="tm-unsaved" role="status" aria-live="polite">
+      {show ? '저장하지 않은 변경이 있어요' : ''}
+    </span>
   );
 }
 
@@ -653,6 +663,9 @@ export default function Settings({
   const toggleGoalDay = (day: number) =>
     setGoalDays((days) => (days.includes(day) ? days.filter((item) => item !== day) : [...days, day].sort()));
   const saveGoals = () => onSave({ ...form, retentionDays: data.retentionDays, goalWeekdays: goalDays });
+  const goalsChanged =
+    (Object.keys(saved) as FormKey[]).some((key) => key !== 'retentionDays' && form[key] !== saved[key]) ||
+    [...goalDays].sort().join() !== [...data.goalWeekdays].sort().join();
   const savePrivacy = (changes: Record<string, unknown>) =>
     onSave({ ...saved, storeDomainOnly: data.storeDomainOnly, storeWindowTitles: data.storeWindowTitles, ...changes });
 
@@ -760,9 +773,12 @@ export default function Settings({
             ))}
           </div>
           <div className="tm-settings-help tm-wide">고르지 않은 요일은 목표 진행률·달성 알림·주간 달성일에서 빠져요.</div>
-          <button className="tm-btn-small tm-btn-primary" type="button" style={{ marginTop: 12 }} onClick={saveGoals}>
-            목표 저장
-          </button>
+          <div className="tm-save-row">
+            <button className="tm-btn-small tm-btn-primary" type="button" onClick={saveGoals}>
+              목표 저장
+            </button>
+            <UnsavedHint show={goalsChanged} />
+          </div>
         </div>
         <div className="tm-card">
           <div className="tm-card-title">직업 프리셋</div>
@@ -856,9 +872,12 @@ export default function Settings({
           <div className="tm-settings-help tm-wide">
             기간을 정하면 그보다 오래된 기록을 자동으로 지워요.
           </div>
-          <button className="tm-btn-small tm-btn-primary" type="button" style={{ marginTop: 12 }} onClick={saveRetention}>
-            {confirmRetention ? '오래된 기록 삭제에 동의하고 저장' : '보관 기간 저장'}
-          </button>
+          <div className="tm-save-row">
+            <button className="tm-btn-small tm-btn-primary" type="button" onClick={saveRetention}>
+              {confirmRetention ? '오래된 기록 삭제에 동의하고 저장' : '보관 기간 저장'}
+            </button>
+            <UnsavedHint show={!confirmRetention && form.retentionDays !== data.retentionDays} />
+          </div>
           {confirmRetention && (
             <div className="tm-rule-error" role="alert" style={{ marginTop: 8, marginBottom: 0 }}>
               다음에 앱을 시작하거나 날짜가 바뀌면 {form.retentionDays}일보다 오래된 활동 기록과 코칭이 삭제되며 되돌릴 수 없어요. 필요하면

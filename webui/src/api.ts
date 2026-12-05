@@ -249,9 +249,9 @@ const MOCK_REVIEW: ReviewData = {
     ],
   },
   highlights: [
-    { tag: '생산', tBg: '#EAF1EC', tFg: '#6F9A7C', title: '가장 많이 쓴 생산 활동', value: 'Visual Studio Code', time: '2시간 15분', color: '#128C6E', empty: false },
-    { tag: '주의', tBg: '#F8EDE3', tFg: '#CB8056', title: '가장 큰 방해 요소', value: 'YouTube', time: '45분', color: '#D58528', empty: false },
-    { tag: '정리', tBg: '#EBF0F4', tFg: '#7E97AC', title: '정리가 필요한 중립 활동', value: '미분류 4건', time: '', color: '#7A82D6', empty: false },
+    { tag: '생산', tBg: 'var(--tm-pill-productive-bg)', tFg: 'var(--tm-pill-productive-fg)', title: '가장 많이 쓴 생산 활동', value: 'Visual Studio Code', time: '2시간 15분', color: '#128C6E', empty: false },
+    { tag: '주의', tBg: 'var(--tm-pill-unproductive-bg)', tFg: 'var(--tm-pill-unproductive-fg)', title: '가장 큰 방해 요소', value: 'YouTube', time: '45분', color: '#D58528', empty: false },
+    { tag: '정리', tBg: 'var(--tm-pill-neutral-bg)', tFg: 'var(--tm-pill-neutral-fg)', title: '정리가 필요한 중립 활동', value: '미분류 4건', time: '', color: '#7A82D6', empty: false },
   ],
   suggestion: '오후 집중 패턴 — 14~16시 생산성이 가장 높아요. 이 시간대의 활동 패턴을 유지해보세요.',
   flow: {
@@ -384,7 +384,7 @@ const MOCK_REPORT: ReportData = {
     { day: '토', seconds: 7920, pct: 44, isWeekend: true },
     { day: '일', seconds: 6840, pct: 38, isWeekend: true },
   ],
-  insightMain: '평균 생산 점수는 76%예요. 가장 약한 날이 5/18(52%)이고, 비생산 피크는 21시예요.',
+  insightMain: '평균 생산성 점수는 76점이에요. 가장 약한 날은 5월 18일 (월) 52점이고, 비생산 피크는 21시예요.',
   insightSub: '이번 주는 금요일 오후에 생산성이 가장 높았어요.',
   trend: [62, 70, 66, 78, 74, 82, 80, 88, 84, 90, 86, 82].map((score, i) => ({ date: `2026-05-${String(i + 9).padStart(2, '0')}`, score })),
   heatmap: ['월', '화', '수', '목', '금', '토', '일'].map((day, di) => ({

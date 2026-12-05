@@ -50,6 +50,10 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
   const totalPages = Math.max(1, Math.ceil(data.daily.length / DAILY_PAGE_SIZE));
   const dailyPage = Math.min(dailyPageByPeriod[data.period] ?? 0, totalPages - 1);
   const pageRows = data.daily.slice(dailyPage * DAILY_PAGE_SIZE, dailyPage * DAILY_PAGE_SIZE + DAILY_PAGE_SIZE);
+  // 백엔드가 계산한 기간 요약(평균 점수·약한 날·비생산 피크·전날 비교). 기록이 없을 때의 같은 안내는 한 번만
+  const summaryPoints = [...new Set([data.insightMain, data.insightSub].map((text) => (text ?? '').trim()))].filter(
+    (text) => text && !text.startsWith('아직 기록이 없어요') && text !== data.coachingText.trim(),
+  );
   const setDailyPage = (updater: (page: number) => number) => {
     setDailyPageByPeriod((pages) => ({
       ...pages,
@@ -149,8 +153,8 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
                 <span className="tm-weekday-time" title={formatDuration(bar.seconds)}>{formatHours(bar.seconds)}</span>
                 <div className="tm-weekday-bar-track">
                   <div
-                    className="tm-weekday-bar"
-                    style={{ height: `${Math.max(2, bar.pct * 0.66)}px`, background: bar.isWeekend ? '#C9C1B2' : '#BA6A49' }}
+                    className={`tm-weekday-bar${bar.isWeekend ? ' weekend' : ''}`}
+                    style={{ height: `${Math.max(0, Math.min(100, bar.pct))}%` }}
                   />
                 </div>
                 <span className="tm-weekday-label">{bar.day}</span>
@@ -163,7 +167,14 @@ export default function Report({ data, onChangePeriod, onChangeRange, onExportCs
           <div className="tm-card-title" style={{ marginBottom: 8 }}>
             기간 요약
           </div>
-          <div className="tm-coaching-note" style={{ marginTop: 0 }}>{data.coachingText}</div>
+          {summaryPoints.length > 0 && (
+            <ul className="tm-summary-list">
+              {summaryPoints.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          )}
+          <div className="tm-coaching-note" style={{ marginTop: summaryPoints.length > 0 ? 10 : 0 }}>{data.coachingText}</div>
         </div>
       </div>
 

@@ -73,11 +73,29 @@ def test_the_app_is_started_by_explorer_not_by_the_installer() -> None:
 
     탐색기를 통해 실행하면 새 앱은 바탕 화면의 환경을 받음.
     """
-    [line] = run_section()
+    [line] = [entry for entry in run_section() if "postinstall" in entry]
 
     assert line.startswith('Filename: "{win}\\explorer.exe"; Parameters: """{app}\\{#AppExe}"""')
     assert "postinstall" in line and "nowait" in line and "skipifsilent" in line
     assert "unchecked" not in line  # "Time Manager 실행" 은 기본 체크 유지
+
+
+def test_a_silent_install_turns_the_running_app_back_on_in_the_tray() -> None:
+    """winget upgrade (무인 설치) 는 켜진 앱을 닫고 끝나 기록이 멈췄음 → 켜져 있던 앱만 트레이로 다시 켬."""
+    from time_manager import single_instance, startup
+
+    text = (ROOT / "installer" / "TimeManager.iss").read_text(encoding="utf-8-sig")
+    code = text.split("[Code]", 1)[1]
+    [line] = [entry for entry in run_section() if "postinstall" not in entry]
+
+    assert line.startswith('Filename: "{app}\\{#AppExe}"')
+    assert f'Parameters: "{startup.TRAY_ARGUMENT}"' in line
+    assert "runasoriginaluser" in line  # 관리자 권한으로 켜지 않음
+    assert "nowait" in line and "Check: RelaunchAfterSilentInstall" in line
+    # 켜져 있었는지는 Restart Manager 가 닫기 전, 설치를 시작할 때 확인
+    setup = code.split("function InitializeSetup(): Boolean;", 1)[1].split("end;", 1)[0]
+    assert f"AppWasRunning := CheckForMutexes('{single_instance.INSTALLER_MUTEX}');" in setup
+    assert "Result := WizardSilent and AppWasRunning;" in code
 
 
 def test_the_setup_window_is_not_left_behind_other_windows() -> None:

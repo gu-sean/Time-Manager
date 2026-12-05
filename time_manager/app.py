@@ -10,6 +10,7 @@ from time_manager.rules import RuleClassifier
 from time_manager.settings import SettingsStore
 from time_manager.storage import ActivityStore
 from time_manager.tracker import ActivityTracker
+from time_manager.window_size import use_per_monitor_dpi
 
 
 def _configure_logging(data_dir: Path) -> Path:
@@ -75,6 +76,7 @@ def run_webview(project_root: Path, *, start_hidden: bool = False) -> None:
     if is_frozen():  # 설치본만: 소스로 실행 중이라는 이유로 설치를 막지 않음
         single_instance.announce_to_installer()
         single_instance.end_before_launcher()
+    use_per_monitor_dpi()  # 창(트레이·안내 창 포함)을 만들기 전, pywebview 보다 먼저
     try:
         _run(project_root, data_dir, instance, start_hidden)
     finally:

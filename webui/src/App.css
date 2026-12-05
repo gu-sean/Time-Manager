@@ -12,6 +12,8 @@
   --tm-ring-track: #eeeae1;
   /* 차트의 생산 분류 색 */
   --tm-productive: #128c6e;
+  /* 회고 "하루 구성" 막대: 흰 12px 글자가 올라감 → 조금 진하게 (흰 글자 4.2 → 5.1:1) */
+  --tm-composition-productive: #0f7d62;
   /* 분류 표시(알약)·꼬리표: 작은 글자도 읽기 쉽게 (WCAG AA 4.5:1 이상) */
   --tm-pill-productive-bg: #eaf1ec;
   --tm-pill-productive-fg: #3d6b4b;
@@ -327,6 +329,14 @@
   outline-offset: 2px;
 }
 
+/* 스위치 그림은 30x17 이지만 누를 수 있는 곳은 주변까지 (약 46x31). 작은 스위치를 정확히 눌러야 했음
+   - 위아래는 7px 까지: 설명 없는 설정 줄은 스위치 사이가 약 19px 이라 더 넓히면 옆 스위치와 겹침 */
+.tm-toggle-track::before {
+  content: '';
+  position: absolute;
+  inset: -7px -8px;
+}
+
 .tm-toggle-track.on {
   background: #7fa98a;
 }
@@ -450,6 +460,8 @@
   align-items: center;
   gap: 7px;
   padding: 0 8px;
+  /* 좁은 창에서 "오늘" 이 "오/늘" 두 줄로 쪼개졌음 */
+  white-space: nowrap;
   font-size: 12.5px;
   font-weight: 700;
   color: #4a453c;
@@ -1387,6 +1399,43 @@
   color: var(--tm-muted);
 }
 
+/* 화면을 불러오는 동안의 카드 모양 자리 (PageLoading.tsx) */
+.tm-skeleton-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 14px;
+}
+.tm-skeleton-row + .tm-skeleton-block,
+.tm-skeleton-block + .tm-skeleton-row {
+  margin-top: 14px;
+}
+.tm-skeleton-block {
+  height: 84px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #efebe2 0%, #f6f3ec 50%, #efebe2 100%);
+  background-size: 200% 100%;
+  animation: tm-skeleton-shine 1.4s ease-in-out infinite;
+}
+.tm-skeleton-wide {
+  height: 64px;
+}
+.tm-skeleton-tall {
+  height: 220px;
+}
+.tm-shell.dark .tm-skeleton-block {
+  background: linear-gradient(90deg, #242821 0%, #2e332b 50%, #242821 100%);
+  background-size: 200% 100%;
+}
+@keyframes tm-skeleton-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-skeleton-block {
+    animation: none;
+  }
+}
+
 .tm-candidate-row {
   display: flex;
   align-items: center;
@@ -1462,6 +1511,12 @@
   font-weight: 800;
   /* 밝은 색 막대 위에서도 읽히게 */
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.45);
+}
+/* 주황·보라 막대 위의 흰 글자는 대비가 낮음 (2.9·3.5) → 어두운 글자 (5.2·4.3). 초록은 흰 글자가 더 잘 보임 */
+.tm-composition-seg.unproductive,
+.tm-composition-seg.neutral {
+  color: #241f19;
+  text-shadow: none;
 }
 
 .tm-composition-legend {
@@ -1548,8 +1603,24 @@
 }
 
 .tm-review-suggestion-icon {
-  font-size: 20px;
-  line-height: 1.2;
+  display: inline-flex;
+  color: var(--tm-gold);
+  flex-shrink: 0;
+}
+
+/* 제목·버튼 앞의 선 아이콘 (이모지 대신) */
+.tm-title-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tm-title-icon {
+  color: var(--tm-gold);
+}
+.tm-btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .tm-review-suggestion-label {
@@ -1589,6 +1660,10 @@
   background: #f8f6f1;
   border-radius: 12px;
   padding: 13px 14px;
+}
+/* 칸 수가 홀수면 마지막 칸이 한 줄을 다 써서 빈 자리가 남지 않게 */
+.tm-review-stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .tm-review-stat-value {
@@ -1888,18 +1963,59 @@
   color: var(--tm-muted);
 }
 
+/* 리포트 "기간 요약": 계산된 요약을 짧은 목록으로 */
+.tm-summary-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tm-summary-list li {
+  position: relative;
+  padding-left: 14px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--tm-ink-2);
+  word-break: keep-all;
+}
+.tm-summary-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ba6a49;
+}
+
 .tm-weekday-bar-track {
   width: 100%;
-  height: 66px;
+  height: 96px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
+/* 색은 테마를 따름 (예전에는 인라인 고정색 → 다크 모드에서 주말 막대만 밝게 튀었음) */
 .tm-weekday-bar {
   width: 100%;
-  max-width: 18px;
-  border-radius: 5px;
+  max-width: 22px;
+  min-height: 2px;
+  border-radius: 5px 5px 3px 3px;
+  background: #ba6a49;
+  transition: height 0.25s ease;
+}
+.tm-weekday-bar.weekend {
+  background: #c9c1b2;
+}
+.tm-shell.dark .tm-weekday-bar {
+  background: #c97a58;
+}
+.tm-shell.dark .tm-weekday-bar.weekend {
+  background: #5d594f;
 }
 
 .tm-insight-banner {
@@ -2220,6 +2336,24 @@
 .tm-settings-unit-hint {
   font-weight: 500;
   color: var(--tm-muted);
+}
+
+/* 저장 버튼과 "저장하지 않은 변경" 안내 */
+.tm-save-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.tm-unsaved {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tm-gold);
+}
+.tm-settings-field-row + .tm-unsaved:not(:empty) {
+  display: block;
+  margin-top: 6px;
 }
 
 .tm-settings-number-input {

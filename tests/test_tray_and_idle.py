@@ -296,6 +296,168 @@ def test_the_window_is_not_hidden_without_an_icon_or_when_turned_off(tmp_path):
     assert not off.should_hide(True)
 
 
+def test_the_page_is_told_when_the_window_hides_or_shows(tmp_path):
+    """숨어 있는 동안 화면이 5초·2.5초마다 불러오지 않게: 트레이로 시작해도 페이지는 숨은 것을 모름."""
+    import threading
+
+    sent = []
+    done = threading.Event()
+
+    class Form:
+        Visible = False
+
+    tray = _tray(tmp_path, start_hidden=True)
+    tray.window.evaluate_js = lambda script: (sent.append(script), done.set())
+
+    tray.tell_page_visibility()  # 페이지를 불러왔을 때 (loaded)
+    assert sent == ["window.tmWindowShown && window.tmWindowShown(false)"]
+
+    sent.clear()
+    tray._on_visible_changed(Form(), None)  # 이미 숨김 → 알리지 않음
+    assert sent == []
+
+    Form.Visible = True
+    done.clear()
+    tray._on_visible_changed(Form(), None)  # 트레이에서 열기
+    assert done.wait(5)
+    assert sent == ["window.tmWindowShown && window.tmWindowShown(true)"]
+
+
+@pytest.fixture()
+def webview2(monkeypatch):
+    """WebView2 의 메모리 수준과 창 스레드 호출 대역."""
+    import sys
+    import types
+
+    levels = types.SimpleNamespace(Normal="Normal", Low="Low")
+    core_module = types.ModuleType("Microsoft.Web.WebView2.Core")
+    core_module.CoreWebView2MemoryUsageTargetLevel = levels
+    system = types.ModuleType("System")
+    system.Action = lambda fn: fn
+    monkeypatch.setitem(sys.modules, "Microsoft.Web.WebView2.Core", core_module)
+    monkeypatch.setitem(sys.modules, "System", system)
+
+    class Native:
+        def __init__(self):
+            self.webview = types.SimpleNamespace(CoreWebView2=None)
+
+        def Invoke(self, action):  # noqa: N802 - WinForms 이름 그대로
+            action()
+
+    return Native
+
+
+def test_a_hidden_window_asks_webview2_to_use_less_memory(tmp_path, webview2):
+    """숨어 있는 동안 Low, 다시 보이면 Normal. 스크립트를 멈추지 않는 방식 (집중 타이머 알림)."""
+    class Form:
+        Visible = False
+
+    tray = _tray(tmp_path)
+    tray.window.evaluate_js = lambda script: None
+    tray.window.native = webview2()
+    core = tray.window.native.webview.CoreWebView2 = type("Core", (), {"MemoryUsageTargetLevel": "Normal"})()
+
+    tray._on_visible_changed(Form(), None)  # 트레이로 닫기
+    assert core.MemoryUsageTargetLevel == "Low"
+    Form.Visible = True
+    tray._on_visible_changed(Form(), None)  # 다시 열기
+    assert core.MemoryUsageTargetLevel == "Normal"
+
+
+def test_starting_in_the_tray_lowers_memory_once_the_page_is_ready(tmp_path, webview2):
+    class Form:
+        Visible = False
+
+    tray = _tray(tmp_path)  # 창이 먼저 숨고 그 뒤에 WebView2 가 준비됨
+    tray.window.evaluate_js = lambda script: None
+    tray.window.native = webview2()
+    tray._on_visible_changed(Form(), None)  # 아직 WebView2 가 없음: 오류 없이 넘어감
+
+    core = tray.window.native.webview.CoreWebView2 = type("Core", (), {"MemoryUsageTargetLevel": "Normal"})()
+    tray._on_page_loaded()
+    assert core.MemoryUsageTargetLevel == "Low"
+
+
+def test_a_minimized_window_counts_as_not_shown(tmp_path, webview2, monkeypatch):
+    """작업 표시줄로 최소화해도 아무도 보지 않음: 새로 고침을 멈추고 메모리를 줄임."""
+    import sys
+    import types
+
+    states = types.SimpleNamespace(Normal="Normal", Minimized="Minimized")
+    forms = types.ModuleType("System.Windows.Forms")
+    forms.FormWindowState = states
+    monkeypatch.setitem(sys.modules, "System.Windows.Forms", forms)
+
+    class Form:
+        Visible = True
+        WindowState = "Normal"
+
+    sent = []
+    tray = _tray(tmp_path)
+    tray.window.evaluate_js = sent.append
+    tray.window.native = webview2()
+    core = tray.window.native.webview.CoreWebView2 = type("Core", (), {"MemoryUsageTargetLevel": "Normal"})()
+
+    Form.WindowState = "Minimized"
+    tray._on_visible_changed(Form(), None)
+    assert core.MemoryUsageTargetLevel == "Low"
+    Form.WindowState = "Normal"
+    tray._on_visible_changed(Form(), None)
+    assert core.MemoryUsageTargetLevel == "Normal"
+    tray.tell_page_visibility()  # 앞의 알림 스레드가 끝난 뒤
+    assert sent[-1] == "window.tmWindowShown && window.tmWindowShown(true)"
+
+
+def test_the_page_ends_up_with_the_latest_state_when_it_changes_quickly(tmp_path):
+    """먼저 출발한 "숨음" 알림이 늦게 도착해도 마지막 알림은 지금 상태."""
+    import threading
+
+    sent = []
+    slow_start = threading.Event()
+    tray = _tray(tmp_path)
+
+    def evaluate(script):
+        if not sent and "(false)" in script:
+            slow_start.set()
+            threading.Event().wait(0.2)  # 첫 알림이 느림
+        sent.append(script)
+
+    tray.window.evaluate_js = evaluate
+    tray._shown = False
+    first = threading.Thread(target=tray.tell_page_visibility)
+    first.start()
+    assert slow_start.wait(2)
+    tray._shown = True
+    second = threading.Thread(target=tray.tell_page_visibility)
+    second.start()
+    first.join(2)
+    second.join(2)
+
+    assert sent[-1] == "window.tmWindowShown && window.tmWindowShown(true)"
+
+
+def test_an_old_webview2_without_memory_levels_is_left_alone(tmp_path, webview2):
+    class Old:
+        def __setattr__(self, name, value):
+            raise AttributeError(name)
+
+    tray = _tray(tmp_path, start_hidden=True)
+    tray.window.evaluate_js = lambda script: None
+    tray.window.native = webview2()
+    tray.window.native.webview.CoreWebView2 = Old()
+    tray._on_page_loaded()  # 예외가 밖으로 나가지 않음
+
+
+def test_a_page_that_is_not_ready_does_not_break_the_window(tmp_path):
+    tray = _tray(tmp_path)
+
+    def not_ready(script):
+        raise RuntimeError("page not loaded")
+
+    tray.window.evaluate_js = not_ready
+    tray.tell_page_visibility()  # 예외가 밖으로 나가지 않음
+
+
 def test_quitting_really_closes_the_window(tmp_path):
     tray = _tray(tmp_path)
     tray._ready.set()
@@ -422,10 +584,50 @@ def test_only_the_packaged_app_changes_the_shutdown_order(tmp_path, monkeypatch,
     monkeypatch.setattr(app, "_run", lambda *args: calls.append("run"))
     monkeypatch.setattr(single_instance, "announce_to_installer", lambda: None)
     monkeypatch.setattr(single_instance, "end_before_launcher", lambda: calls.append("order"))
+    monkeypatch.setattr(app, "use_per_monitor_dpi", lambda: calls.append("dpi"))
 
     app.run_webview(tmp_path)
 
-    assert calls == (["order", "run"] if frozen else ["run"])
+    assert calls == (["order", "dpi", "run"] if frozen else ["dpi", "run"])
+
+
+def test_per_monitor_dpi_is_chosen_before_any_window(tmp_path, monkeypatch):
+    """pywebview 의 SetProcessDPIAware 보다 먼저: 켜진 채로 배율이 바뀌어도 흐려지지 않게 (window_size.py)."""
+    from time_manager import app
+
+    calls = []
+    monkeypatch.setattr(app, "user_data_dir", lambda root: tmp_path)
+    monkeypatch.setattr(app, "_configure_logging", lambda folder: None)
+    monkeypatch.setattr(app, "use_per_monitor_dpi", lambda: calls.append("dpi"))
+    monkeypatch.setattr(app, "_run", lambda *args: calls.append("windows"))
+
+    app.run_webview(tmp_path)
+
+    assert calls == ["dpi", "windows"]
+
+
+def test_per_monitor_dpi_asks_windows_for_v2(monkeypatch):
+    import ctypes
+    import sys
+
+    from time_manager import window_size
+
+    if not sys.platform.startswith("win"):
+        assert window_size.use_per_monitor_dpi() is False
+        return
+    seen = []
+
+    class FakeUser32:
+        class SetProcessDpiAwarenessContext:  # noqa: N801 - Win32 이름 그대로
+            argtypes = restype = None
+
+            def __new__(cls, context):
+                seen.append(context.value)
+                return 1
+
+    monkeypatch.setattr(ctypes, "WinDLL", lambda *a, **k: FakeUser32)
+    assert window_size.use_per_monitor_dpi() is True
+    assert seen == [ctypes.c_void_p(-4).value]  # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
 
 
 def test_the_installer_closes_the_app_itself_and_the_uninstaller_asks():

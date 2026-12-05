@@ -5,7 +5,7 @@
 ; AppVersion 은 time_manager/__version__ 과 일치시킬 것
 
 #define AppName "Time Manager"
-#define AppVersion "1.3.5"
+#define AppVersion "1.3.6"
 #define AppExe "TimeManager.exe"
 
 [Setup]
@@ -31,7 +31,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; - 예전처럼 "실행 중" 안내로 멈추지 않음: 숨은 트레이 아이콘을 찾아 종료하지 않아도 됨
 ; - 앱이 응답하지 않을 때만 강제로 끝냄 (force). 기록은 평문 파일로 남아 다음 실행 때 그대로 사용
 CloseApplications=force
-; 앱은 Restart Manager 로 다시 시작하지 않고 완료 화면의 "실행" 으로 엶 (다시 시작한다는 문구도 빠짐)
+; 앱은 Restart Manager 로 다시 시작하지 않음 (다시 시작한다는 문구도 빠짐)
+; - 마법사: 완료 화면의 "실행" 으로 엶
+; - 무인 설치(winget): 켜져 있던 앱만 트레이로 다시 켬 (아래 RelaunchAfterSilentInstall)
 RestartApplications=no
 ; 사용자 데이터(%APPDATA%\TimeManager)는 제거할 때 의도적으로 남김
 ; 언어는 Windows 표시 언어로 고름 → 한국어·영어 Windows 에서는 언어 선택 창을 띄우지 않음
@@ -82,6 +84,11 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 ; 탐색기를 거쳐 실행: 새 앱은 설치 프로그램이 아니라 바탕 화면의 환경을 받음
 ; - v1.1.0 의 업데이트 버튼은 이전 exe 의 임시 폴더 정보를 설치 프로그램에 넘김 → 직접 실행하면 시작 실패
 Filename: "{win}\explorer.exe"; Parameters: """{app}\{#AppExe}"""; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; 무인 설치(winget upgrade)는 완료 화면이 없어, 닫은 앱이 다시 켜지지 않아 기록이 멈췄음
+; - 설치를 시작할 때 켜져 있던 경우에만, 설치 프로그램을 실행한 사용자 권한으로 (관리자 권한 아님)
+; - 트레이로만 켬: 자동 실행과 같은 상태. 탐색기로는 --tray 를 넘길 수 없어 직접 실행
+; - 앱의 업데이트 버튼은 마법사로 설치하므로 해당 없음 (위의 "실행")
+Filename: "{app}\{#AppExe}"; Parameters: "--tray"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: RelaunchAfterSilentInstall
 
 [Code]
 // 설치 창을 처음 보일 때 맨 앞으로
@@ -108,6 +115,22 @@ end;
 procedure InitializeWizard;
 begin
   WizardForm.OnShow := @BringWizardToFront;
+end;
+
+// 설치를 시작할 때 앱이 켜져 있었는지 (Restart Manager 가 닫기 전)
+// - 'TimeManagerAppRunning' 은 time_manager/single_instance.py 의 INSTALLER_MUTEX 와 같아야 함
+var
+  AppWasRunning: Boolean;
+
+function InitializeSetup(): Boolean;
+begin
+  AppWasRunning := CheckForMutexes('TimeManagerAppRunning');
+  Result := True;
+end;
+
+function RelaunchAfterSilentInstall(): Boolean;
+begin
+  Result := WizardSilent and AppWasRunning;
 end;
 
 // v1.3.3 까지의 시작프로그램 바로 가기 → 앱이 관리하는 자동 실행(Run 키)으로 옮김

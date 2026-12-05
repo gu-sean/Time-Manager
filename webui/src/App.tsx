@@ -10,6 +10,8 @@ import Report from './components/Report';
 import SettingsPage from './components/Settings';
 import ErrorBoundary from './components/ErrorBoundary';
 import StatusBanners from './components/StatusBanners';
+import PageLoading from './components/PageLoading';
+import { useWindowShown } from './hooks/useWindowShown';
 import { describeError } from './errors';
 import type { SettingsTab } from './components/Settings';
 import {
@@ -126,20 +128,25 @@ function App() {
 
   useEffect(() => {
     let cancelled = false;
-    // 첫 로드 후 몇 초마다 갱신
-    void Promise.resolve().then(refresh);
     waitForApi()
       .then(getSettings)
       .then((result) => {
         if (!cancelled) setSettings(result);
       })
       .catch((error) => console.error('settings failed to load', error));
-    pollRef.current = window.setInterval(refresh, POLL_MS);
     return () => {
       cancelled = true;
-      window.clearInterval(pollRef.current);
     };
-  }, [refresh]);
+  }, []);
+
+  // 창이 보이는 동안만 몇 초마다 갱신. 트레이에서 다시 열면 바로 최신으로 (useWindowShown.ts)
+  const windowShown = useWindowShown();
+  useEffect(() => {
+    if (!windowShown) return undefined;
+    void Promise.resolve().then(refresh);
+    pollRef.current = window.setInterval(refresh, POLL_MS);
+    return () => window.clearInterval(pollRef.current);
+  }, [refresh, windowShown]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -319,7 +326,7 @@ function App() {
                 </button>
               </div>
             ) : (
-              <div className="tm-empty-row" role="status">불러오는 중…</div>
+              <PageLoading />
             ))}
           {/* 화면별 key: 깨진 화면을 벗어나면 오류 해제 */}
           <ErrorBoundary key={activePage} onRetry={retryPage}>

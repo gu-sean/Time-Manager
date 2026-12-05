@@ -103,6 +103,48 @@ def test_a_row_longer_than_a_day_is_split_by_each_day(tmp_path):
     reopened.close()
 
 
+def test_a_row_continued_past_midnight_after_a_newer_manual_entry_is_still_split(tmp_path, monkeypatch):
+    """확인 뒤에는 새 행과 최근 날짜의 행만 살펴봄: 번호가 더 큰 수동 기록이 있어도 이어 기록한 행은 나눔."""
+    clock = [datetime.combine(YESTERDAY, datetime.min.time()) + timedelta(hours=23, minutes=59, seconds=50)]
+
+    class FakeNow(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromtimestamp(clock[0].timestamp(), tz)
+
+    monkeypatch.setattr(storage, "datetime", FakeNow)
+    path = tmp_path / "activity.sqlite3"
+    first = ActivityStore(path)
+    first.record(_activity(), 5)  # 23:59:50 부터 5초
+    first.add_manual_entry(datetime.combine(TODAY - timedelta(days=7), datetime.min.time()).astimezone(),
+                           600, "회의", Category.PRODUCTIVE)
+    first.close()
+    second = ActivityStore(path)  # 확인: 여기까지의 행은 나눌 것이 없음
+    clock[0] += timedelta(seconds=5)
+    second.record(_activity(), 10)  # 같은 행에 이어서 → 00:00:05 에 끝남
+    second.close()
+
+    reopened = ActivityStore(path)
+    assert (_total(reopened, YESTERDAY), _total(reopened, TODAY)) == (10, 5)
+    reopened.close()
+
+
+def test_opening_again_does_not_look_through_old_rows(tmp_path):
+    path = tmp_path / "activity.sqlite3"
+    first = ActivityStore(path)
+    _insert(first, _at(TODAY - timedelta(days=30), 23, 30), 3600)  # 이전 버전이 남긴 행
+    first.close()
+    ActivityStore(path).close()  # 나눔
+
+    with storage.sqlite3.connect(path) as conn:
+        plan = " ".join(str(row) for row in conn.execute(
+            "EXPLAIN QUERY PLAN SELECT id FROM activity_events WHERE (id > ? OR started_at >= ?) AND seconds > 1",
+            (1, "2026"),
+        ))
+    conn.close()
+    assert "SCAN activity_events" not in plan  # 번호·시작 시각 색인만 씀
+
+
 def test_newest_records_come_first_even_when_a_split_row_was_added_later(store):
     _insert(store, _at(TODAY, 9), 60)
     _insert(store, _at(TODAY, 0), 60)  # 나중에 추가됐지만 더 이른 기록
@@ -171,8 +213,39 @@ def test_report_of_a_past_period_does_not_say_yesterday(tmp_path, store):
     assert "어제" not in report["insightSub"]
 
 
+def test_report_summary_uses_points_like_the_other_screens(tmp_path, store):
+    """리포트 "기간 요약" 은 점수를 대시보드·추세처럼 "점" 으로 (예전 문구는 "76%", "(52%)")."""
+    end = TODAY - timedelta(days=30)
+    _insert(store, _at(end - timedelta(days=1), 9), 3600)
+    _insert(store, _at(end, 9), 1800)
+    _insert(store, _at(end, 21), 1800, Category.UNPRODUCTIVE)
+
+    main = _api(tmp_path, store).get_report_range((end - timedelta(days=6)).isoformat(), end.isoformat())["insightMain"]
+
+    assert main.startswith("평균 생산성 점수는 ") and "점이에요" in main
+    assert "%" not in main and "(" + str(end.day) not in main
+    assert f"가장 약한 날은 {end.month}월 {end.day}일" in main and "점이고, 비생산 피크는 21시예요." in main
+
+
 def test_report_including_today_compares_the_same_time_of_yesterday(tmp_path, store):
-    assert _api(tmp_path, store).get_report()["insightSub"].startswith("어제 같은 시각보다")
+    _insert(store, _at(TODAY, 0), 1)  # 오늘 기록이 있어야 비교 (자정 직후에도 지금보다 이른 시각)
+    _insert(store, _at(YESTERDAY, 0), 1)
+    sub = _api(tmp_path, store).get_report()["insightSub"]
+    # 차이가 없으면 "+0분, +0분" 대신 같다고 말함
+    assert sub.startswith("어제 같은 시각과 생산·비생산 시간이 거의 같아요.")
+
+
+def test_report_names_the_change_when_there_is_one(tmp_path, store):
+    end = TODAY - timedelta(days=30)
+    _insert(store, _at(end - timedelta(days=1), 9), 600)
+    _insert(store, _at(end, 9), 600)
+
+    sub = _api(tmp_path, store).get_report_range((end - timedelta(days=6)).isoformat(), end.isoformat())["insightSub"]
+
+    assert sub.startswith(f"{end.month}월 {end.day}일은 전날과 생산·비생산 시간이 거의 같아요.")
+    _insert(store, _at(end, 10), 600, Category.UNPRODUCTIVE)
+    sub = _api(tmp_path, store).get_report_range((end - timedelta(days=6)).isoformat(), end.isoformat())["insightSub"]
+    assert sub.startswith(f"{end.month}월 {end.day}일은 전날보다 생산 시간 +0분, 비생산 시간 +10분이에요.")
 
 
 def _streak_tracker(limit_seconds=600):

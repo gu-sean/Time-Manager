@@ -21,7 +21,8 @@ class ReportMixin(WebApiBase):
 
     def _build_report(self, start_day: date, end_day: date, period: str) -> dict[str, Any]:
         rows = self.store.summaries_between(start_day, end_day)
-        hourly_rows = self.store.hourly_summaries_between(start_day, end_day)
+        # 시각별 합계와 요일×시각 히트맵을 한 번에 (기록을 한 번만 읽음)
+        hourly_rows, heat_grid = self.store.hour_breakdown_between(start_day, end_day)
         weekdays = self.store.weekday_summaries_between(start_day, end_day)
         top_targets = self.store.top_targets_for_period(start_day, end_day, limit=5)
         progress = self.store.weekly_progress(
@@ -36,12 +37,13 @@ class ReportMixin(WebApiBase):
             weakest_day = min(active_days, key=lambda row: row.productivity_score)
             worst_hour = max(hourly_rows, key=lambda row: row.unproductive_seconds) if hourly_rows else None
             if worst_hour and worst_hour.unproductive_seconds > 0:
+                # 점수는 다른 화면(대시보드·추세)과 같게 "점"
                 insight_main = (
-                    f"평균 생산 점수는 {average_score}%예요. 가장 약한 날은 {_day_label(date.fromisoformat(str(weakest_day.day)))}"
-                    f"({weakest_day.productivity_score}%)이고, 비생산 피크는 {worst_hour.hour}시예요."
+                    f"평균 생산성 점수는 {average_score}점이에요. 가장 약한 날은 {_day_label(date.fromisoformat(str(weakest_day.day)))}"
+                    f" {weakest_day.productivity_score}점이고, 비생산 피크는 {worst_hour.hour}시예요."
                 )
             else:
-                insight_main = f"평균 생산 점수는 {average_score}%예요. 현재 비생산 피크 시간이 없어요."
+                insight_main = f"평균 생산성 점수는 {average_score}점이에요. 뚜렷한 비생산 피크 시간은 없어요."
         else:
             insight_main = "아직 기록이 없어요."
 
@@ -49,23 +51,29 @@ class ReportMixin(WebApiBase):
             last_row, prev_row = rows[-1], rows[-2]
             if end_day == date.today():
                 # 끝나지 않은 오늘은 어제의 같은 시각까지와 비교
-                subject = "어제 같은 시각보다"
+                subject, same = "어제 같은 시각보다", "어제 같은 시각과"
                 earlier = self.store.category_totals_before(
                     datetime.combine(end_day - timedelta(days=1), datetime.now().time())
                 )
                 before_productive, before_unproductive = earlier[Category.PRODUCTIVE], earlier[Category.UNPRODUCTIVE]
             else:
-                subject = f"{end_day.month}월 {end_day.day}일은 전날보다"
+                subject, same = f"{end_day.month}월 {end_day.day}일은 전날보다", f"{end_day.month}월 {end_day.day}일은 전날과"
                 before_productive, before_unproductive = prev_row.productive_seconds, prev_row.unproductive_seconds
 
             def _signed(seconds: int) -> str:
                 sign = "+" if seconds >= 0 else "-"
                 return f"{sign}{abs(seconds) // 60}분"
 
-            insight_sub = (
-                f"{subject} 생산 시간 {_signed(last_row.productive_seconds - before_productive)}, "
-                f"비생산 시간 {_signed(last_row.unproductive_seconds - before_unproductive)}이에요. "
-            )
+            productive_change = last_row.productive_seconds - before_productive
+            unproductive_change = last_row.unproductive_seconds - before_unproductive
+            if abs(productive_change) < 60 and abs(unproductive_change) < 60:
+                # "+0분, +0분" 대신 (리포트 "기간 요약" 에 보이는 문장)
+                insight_sub = f"{same} 생산·비생산 시간이 거의 같아요. "
+            else:
+                insight_sub = (
+                    f"{subject} 생산 시간 {_signed(productive_change)}, "
+                    f"비생산 시간 {_signed(unproductive_change)}이에요. "
+                )
         else:
             insight_sub = ""
         if hourly_rows:
@@ -115,7 +123,6 @@ class ReportMixin(WebApiBase):
 
         trend = [{"date": row.day, "score": row.productivity_score} for row in rows if row.total_seconds > 0]
 
-        heat_grid = self.store.weekday_hour_totals_between(start_day, end_day)
         peak_cell = max((value for row in heat_grid for value in row), default=0) or 1
         heatmap = [
             {

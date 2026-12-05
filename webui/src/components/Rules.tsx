@@ -173,7 +173,16 @@ function RuleSuggestions({
           onClick={() => recommend()}
           disabled={request.loading || suggestions.length === 0}
         >
-          {request.loading ? '분석 중…' : analysis ? '다시 분석' : '✨ 맞춤 추천 받기'}
+          {request.loading ? (
+            '분석 중…'
+          ) : analysis ? (
+            '다시 분석'
+          ) : (
+            <span className="tm-btn-with-icon">
+              <Icon name="sparkle" size={14} />
+              맞춤 추천 받기
+            </span>
+          )}
         </button>
       </div>
       <div className="tm-note" style={{ marginBottom: 10 }}>

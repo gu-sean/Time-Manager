@@ -12,6 +12,9 @@ body,
 
 body {
   font-family: 'Pretendard', 'Pretendard Variable', 'Malgun Gothic', sans-serif;
+  /* 한국어를 낱말 단위로 줄바꿈 ("알려줘요" 가 "알/려줘요" 로 끊기던 것). 띄어쓰기 없는 긴 주소·제목은 칸 안에서 끊음 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .tm-scroll::-webkit-scrollbar {

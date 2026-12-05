@@ -5,6 +5,7 @@ import type { IconName } from './Icon';
 import { focusTimer, phaseSeconds } from '../focusTimerStore';
 import { formatClock } from '../time';
 import { getCurrentActivity } from '../api';
+import { useWindowShown } from '../hooks/useWindowShown';
 // exe·트레이와 같은 그림 (작은 크기용)
 import brandIcon from '../../../assets/icon-small.svg';
 import type { CurrentActivity, DashboardData } from '../types';
@@ -66,24 +67,32 @@ export default function Sidebar({ activePage, onSelectPage, tracking, onToggleTr
   // 끄기를 누르면 얼마나 멈출지 고름: 다시 켜는 것을 잊어 하루가 빠지지 않게 함
   const [choosingPause, setChoosingPause] = useState(false);
   const pausedUntil = dashboard?.pausedUntil ?? '';
-  const [elapsed, setElapsed] = useState(0);
+  // 추적 시간은 시작 시각에서 계산: 창이 숨어 1초 시계를 멈춘 동안에도 시간이 빠지지 않음
+  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const [activity, setActivity] = useState<CurrentActivity | null>(dashboard?.currentActivity ?? null);
   const wasTracking = useRef(tracking);
   const current = tracking ? activity : null;
+  const shown = useWindowShown();
 
   useEffect(() => {
-    if (tracking && !wasTracking.current) setElapsed(0);
+    if (tracking && !wasTracking.current) {
+      const at = Date.now();
+      setStartedAt(at);
+      setNow(at);
+    }
     wasTracking.current = tracking;
   }, [tracking]);
 
   useEffect(() => {
-    if (!tracking) return;
-    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    if (!tracking || !shown) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [tracking]);
+  }, [tracking, shown]);
 
   useEffect(() => {
-    if (!tracking) return; // 멈춘 동안에는 `current` 가 null
+    if (!tracking || !shown) return; // 멈춘 동안에는 `current` 가 null, 숨어 있으면 볼 사람이 없음
     let cancelled = false;
     const tick = async () => {
       // 한 번 실패는 무시: 연결 문제는 상단 안내가 알림
@@ -96,7 +105,7 @@ export default function Sidebar({ activePage, onSelectPage, tracking, onToggleTr
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [tracking]);
+  }, [tracking, shown]);
 
   return (
     <aside className="tm-sidebar">

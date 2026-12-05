@@ -1081,11 +1081,20 @@ class ActivityStore:
         return self.hourly_summaries_between(start_day, end_day)
 
     def hourly_summaries_between(self, start_day: date, end_day: date) -> list[HourSummary]:
-        rows = [(hour, category, seconds) for _, hour, category, seconds, _, _ in self._clock_hour_slices(start_day, end_day)]
+        return self.hour_breakdown_between(start_day, end_day)[0]
+
+    def hour_breakdown_between(self, start_day: date, end_day: date) -> tuple[list[HourSummary], list[list[int]]]:
+        """(시각별 분류 합계, 요일×시각 총 초). 같은 기록을 한 번만 읽고 나눔.
+
+        - 리포트는 둘 다 필요: 예전에는 기간의 모든 기록을 두 번 읽고 두 번 시각별로 나눴음
+        """
         by_hour = {hour: {category: 0 for category in Category} for hour in range(24)}
-        for hour, category, seconds in rows:
-            by_hour[int(hour)][Category(category)] += int(seconds)  # 같은 시각의 기록이 여러 개
-        return [
+        grid = [[0 for _ in range(24)] for _ in range(7)]
+        categories = {category.value: category for category in Category}
+        for day, hour, category, seconds, _, _ in self._clock_hour_slices(start_day, end_day):
+            by_hour[hour][categories[category]] += seconds  # 같은 시각의 기록이 여러 개
+            grid[day.weekday()][hour] += seconds
+        hourly = [
             HourSummary(
                 hour=hour,
                 productive_seconds=values[Category.PRODUCTIVE],
@@ -1094,6 +1103,7 @@ class ActivityStore:
             )
             for hour, values in by_hour.items()
         ]
+        return hourly, grid
 
     def weekday_summaries_between(self, start_day: date, end_day: date) -> list[WeekdaySummary]:
         start, end = self._period_bounds(start_day, end_day)
@@ -1125,10 +1135,7 @@ class ActivityStore:
 
     def weekday_hour_totals_between(self, start_day: date, end_day: date) -> list[list[int]]:
         # 요일(월=0 ~ 일=6) × 시간(0~23) 2차원 배열: 총 추적 초
-        grid = [[0 for _ in range(24)] for _ in range(7)]
-        for day, hour, _, seconds, _, _ in self._clock_hour_slices(start_day, end_day):
-            grid[day.weekday()][hour] += seconds
-        return grid
+        return self.hour_breakdown_between(start_day, end_day)[1]
 
     def target_hour_totals(self, start_day: date, end_day: date) -> list[tuple[int, BreakdownRow]]:
         """``app_domain_totals`` 와 같되 하루의 시각(0~23시)별로 나눔."""
@@ -1250,6 +1257,12 @@ class ActivityStore:
             if "deleted_at" not in columns:
                 conn.execute("ALTER TABLE activity_events ADD COLUMN deleted_at TEXT")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_activity_started_at ON activity_events(started_at)")
+            # 지운 기록만 담음 (작음): 시작할 때 오래된 삭제 기록 정리, 복원이 전체를 훑지 않게
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_activity_deleted_at ON activity_events(deleted_at)"
+                " WHERE deleted_at IS NOT NULL"
+            )
+            conn.execute("CREATE TABLE IF NOT EXISTS store_state (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
             _split_rows_at_midnight(conn)
             conn.execute(
                 """
@@ -1287,18 +1300,32 @@ class ActivityStore:
 def _split_rows_at_midnight(conn: sqlite3.Connection) -> None:
     """자정을 넘긴 행을 날짜별 행으로 나눔 (합계는 그대로).
 
-    - 이전 버전이 저장한 기록과 복원한 백업용. 여러 번 실행해도 결과가 같음
+    - 이전 버전이 저장한 기록, 복원한 백업, 자정 직전에 이어 기록한 행용. 여러 번 실행해도 결과가 같음
+    - 지난번 확인 뒤에 추가된 행(번호)과 그 뒤에 이어 기록될 수 있었던 행(날짜)만 살펴봄
+      (전체를 훑으면 1년치 기록에서 시작이 0.1초 넘게 늦어짐)
+    - 이어 기록은 가장 최근 행에만, 같은 날짜 안에서만 일어남 → 확인 이틀 전부터 보면 빠짐없음
     """
+    state = dict(conn.execute("SELECT name, value FROM store_state WHERE name LIKE 'midnight_checked_%'"))
+    checked_id = int(state.get("midnight_checked_id", 0))
+    checked_since = state.get("midnight_checked_since", "")  # 없으면 전체
+    newest_id = int(conn.execute("SELECT COALESCE(MAX(id), 0) FROM activity_events").fetchone()[0])
     rows = conn.execute(
         """
         SELECT id, started_at, seconds, category, app_name, window_title, url, reason, deleted_at
         FROM activity_events
-        WHERE CAST(SUBSTR(started_at, 12, 2) AS INTEGER) * 3600
+        WHERE (id > ? OR started_at >= ?)
+            AND CAST(SUBSTR(started_at, 12, 2) AS INTEGER) * 3600
             + CAST(SUBSTR(started_at, 15, 2) AS INTEGER) * 60
             + CAST(SUBSTR(started_at, 18, 2) AS INTEGER)
             + seconds > 86400
-        """
+        """,
+        (checked_id, checked_since),
     ).fetchall()
+    since = (datetime.now().astimezone() - timedelta(days=2)).isoformat(timespec="seconds")
+    conn.executemany(
+        "INSERT OR REPLACE INTO store_state (name, value) VALUES (?, ?)",
+        [("midnight_checked_id", str(newest_id)), ("midnight_checked_since", since)],
+    )
     for event_id, started_at, seconds, *copied, deleted_at in rows:
         try:
             moment = datetime.fromisoformat(started_at)
@@ -1327,6 +1354,10 @@ def _split_by_hour(started_at: str, seconds: int) -> Iterator[tuple[date, int, i
     try:
         moment = datetime.fromisoformat(started_at)
     except ValueError:
+        return
+    # 대부분의 기록은 정시를 넘지 않음 → 날짜 계산 없이 한 조각 (리포트 1년치가 이 함수에서 대부분의 시간을 썼음)
+    if moment.microsecond == 0 and 0 < seconds <= 3600 - moment.minute * 60 - moment.second:
+        yield moment.date(), moment.hour, seconds
         return
     while seconds > 0:
         next_hour = moment.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)

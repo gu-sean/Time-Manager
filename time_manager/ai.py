@@ -197,13 +197,19 @@ def is_excluded(name: str, exclusions: list[str]) -> bool:
 class AIKeyStore:
     """키는 ``account`` 별로 저장 (``key_account`` 참고)."""
 
+    # 읽기 실패는 오류 종류마다 한 번만 남김: 설정을 열 때마다 서비스 수만큼 같은 줄이 쌓였음
+    _read_failures_logged: set[str] = set()
+
     def get(self, account: str) -> str:
         try:
             import keyring  # type: ignore[import-untyped]
 
             return keyring.get_password(KEYRING_SERVICE, account) or ""
         except Exception as exc:  # keyring 백엔드마다 오류 종류가 다양함
-            _log.warning("AI key read failed: %s", type(exc).__name__)
+            kind = type(exc).__name__
+            if kind not in self._read_failures_logged:
+                self._read_failures_logged.add(kind)
+                _log.warning("AI key read failed: %s (later failures of this kind are not logged)", kind)
             return ""
 
     def set(self, account: str, api_key: str) -> None:

@@ -194,3 +194,76 @@ def test_a_failure_is_logged_once_without_addresses(monitor, caplog: pytest.LogC
         look(monitor, (None, "브라우저 주소창을 찾지 못했어요"))
 
     assert [r.getMessage() for r in caplog.records] == ["브라우저 주소창을 찾지 못했어요"]
+
+
+# -- 찾은 주소창을 기억해 바로 읽기 ------------------------------------------------------
+
+class GoneControl(Control):
+    """창이 바뀌어 사라진 컨트롤: 무엇을 물어도 오류."""
+
+    @property
+    def HasKeyboardFocus(self):
+        raise RuntimeError("element not available")
+
+    @HasKeyboardFocus.setter
+    def HasKeyboardFocus(self, value):
+        pass
+
+
+@pytest.fixture()
+def windows_by_handle(monkeypatch: pytest.MonkeyPatch):
+    import threading
+
+    import uiautomation
+
+    found: dict[int, Control] = {}
+    monkeypatch.setattr(windows, "_com", threading.local())
+    monkeypatch.setattr(uiautomation, "ControlFromHandle", lambda hwnd: found[hwnd])
+    return found
+
+
+def test_the_address_bar_is_searched_once_per_window(windows_by_handle) -> None:
+    bar = omnibox("youtube.com/watch?v=1")
+    windows_by_handle[1] = window = browser_window(bar)
+
+    assert windows._active_browser_url(1, "chrome.exe") == ("youtube.com/watch?v=1", "")
+    window.visited = False
+    bar._value = "github.com"
+
+    assert windows._active_browser_url(1, "chrome.exe") == ("github.com", "")
+    assert not window.visited  # 다시 찾지 않고 기억한 주소창을 읽음
+
+
+def test_a_remembered_bar_still_reports_typing(windows_by_handle) -> None:
+    bar = omnibox("youtube.com")
+    windows_by_handle[1] = browser_window(bar)
+    windows._active_browser_url(1, "chrome.exe")
+    bar.HasKeyboardFocus = True
+
+    assert windows._active_browser_url(1, "chrome.exe") == (windows.TYPING, "")
+
+
+def test_a_bar_that_went_away_is_searched_again(windows_by_handle) -> None:
+    windows_by_handle[1] = browser_window(omnibox("old.example.com"))
+    windows._active_browser_url(1, "chrome.exe")
+    windows._com.thread.address_bars[1] = GoneControl("EditControl")
+    windows_by_handle[1] = browser_window(omnibox("new.example.com"))
+
+    assert windows._active_browser_url(1, "chrome.exe") == ("new.example.com", "")
+
+
+def test_each_window_has_its_own_bar_and_only_a_few_are_kept(windows_by_handle) -> None:
+    for hwnd in range(1, 12):
+        windows_by_handle[hwnd] = browser_window(omnibox(f"site{hwnd}.example.com"))
+        windows._active_browser_url(hwnd, "chrome.exe")
+
+    assert windows._active_browser_url(3, "chrome.exe") == ("site3.example.com", "")
+    assert windows._active_browser_url(11, "chrome.exe") == ("site11.example.com", "")
+    assert len(windows._com.thread.address_bars) == windows._REMEMBERED_BARS
+
+
+def test_a_window_without_an_address_bar_is_not_remembered(windows_by_handle) -> None:
+    windows_by_handle[1] = browser_window(None)
+
+    assert windows._active_browser_url(1, "chrome.exe") == (None, windows._NO_ADDRESS_BAR)
+    assert 1 not in windows._com.thread.address_bars

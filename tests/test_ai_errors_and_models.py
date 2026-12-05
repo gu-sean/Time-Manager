@@ -113,3 +113,26 @@ def test_the_model_list_from_the_server_is_filtered(server):
     replies["/v1/models"] = (200, {"data": [{"id": model} for model in GEMINI_IDS]})
     assert ai.list_models(service_id="custom", base_url=base, api_key=KEY) == [
         "models/gemini-2.5-flash", "models/gemini-3.1-flash-lite", "models/gemini-flash-latest"]
+
+
+def test_a_broken_credential_store_is_logged_once(monkeypatch, caplog):
+    """자격 증명 관리자를 못 쓰면 설정을 열 때마다 서비스 수만큼 같은 경고가 쌓였음 → 종류마다 한 번."""
+    import logging
+    import sys
+    import types
+
+    from time_manager import ai
+
+    class Broken(Exception):
+        pass
+
+    def fail(*_args):
+        raise Broken()
+
+    monkeypatch.setitem(sys.modules, "keyring", types.SimpleNamespace(get_password=fail))
+    monkeypatch.setattr(ai.AIKeyStore, "_read_failures_logged", set())
+    store = ai.AIKeyStore()
+    with caplog.at_level(logging.WARNING, logger="time_manager.ai"):
+        assert [store.get(f"account-{n}") for n in range(5)] == [""] * 5
+
+    assert len([r for r in caplog.records if "AI key read failed" in r.getMessage()]) == 1

@@ -9,6 +9,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import platform
+import re
 import subprocess
 import traceback
 import webbrowser
@@ -33,9 +34,35 @@ def _log_tail(log_path: Path, lines: int = _LOG_TAIL_LINES) -> str:
         return "(로그 파일을 읽을 수 없어요)"
 
 
+def _user_folders() -> list[str]:
+    """사용자 폴더의 여러 표기 (보통 경로와 8.3 짧은 이름). 긴 것부터."""
+    home = str(Path.home())
+    names = {home}
+    try:
+        buffer = ctypes.create_unicode_buffer(1024)
+        if ctypes.windll.kernel32.GetShortPathNameW(home, buffer, len(buffer)):
+            names.add(buffer.value)
+    except (AttributeError, OSError):  # Windows 가 아님
+        pass
+    return sorted((name for name in names if len(name) > 3), key=len, reverse=True)
+
+
+def hide_user_folder(text: str) -> str:
+    """사용자 폴더를 ``%USERPROFILE%`` 로 바꿈: 진단에 필요 없는 Windows 사용자 이름을 보내지 않음.
+
+    - 데이터 폴더, 예외의 파일 경로, 로그 줄 모두. 역슬래시·슬래시, 대소문자 차이도 같은 폴더로 봄
+    - 다른 사용자 폴더(C:\\Users\\이름2)는 이름이 이어지므로 바꾸지 않음
+    """
+    for folder in _user_folders():
+        parts = [re.escape(part) for part in re.split(r"[\\/]", folder)]
+        pattern = r"[\\/]".join(parts) + r"(?=$|[\\/\s'\".,:;)\]|])"
+        text = re.sub(pattern, "%USERPROFILE%", text, flags=re.IGNORECASE)
+    return text
+
+
 def build_crash_report(exc: BaseException, data_dir: Path) -> str:
     log_path = data_dir / "time-manager.log"
-    return "\n".join(
+    return hide_user_folder("\n".join(
         (
             f"Time Manager v{__version__} 크래시 리포트",
             f"환경: {platform.system()} {platform.release()} ({platform.machine()})",
@@ -46,7 +73,7 @@ def build_crash_report(exc: BaseException, data_dir: Path) -> str:
             "== 최근 로그 ==",
             _log_tail(log_path),
         )
-    )
+    ))
 
 
 def _copy_to_clipboard(text: str) -> bool:

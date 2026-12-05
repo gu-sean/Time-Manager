@@ -79,3 +79,49 @@ def test_the_hourly_total_equals_the_day_total_with_many_rows(store: ActivitySto
         add(store, DAY, f"{8 + index // 30:02d}:{(index % 30) * 2:02d}:00", 70)
     hourly = sum(row.productive_seconds for row in store.hourly_summaries_between(DAY, DAY))
     assert hourly == sum(row.seconds for row in store.summary_for_day(DAY)) == 90 * 70
+
+
+def _split_reference(started_at: str, seconds: int):
+    """빠른 경로를 넣기 전의 계산 (비교용)."""
+    moment = datetime.fromisoformat(started_at)
+    while seconds > 0:
+        next_hour = moment.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        part = min(seconds, max(1, int((next_hour - moment).total_seconds())))
+        yield moment.date(), moment.hour, part
+        seconds -= part
+        moment = next_hour
+
+
+def test_splitting_by_hour_is_the_same_with_the_fast_path():
+    """한 시간 안에서 끝나는 기록은 날짜 계산 없이 나눔 (리포트 속도) — 결과는 예전과 같아야 함."""
+    import random
+
+    from time_manager.storage import _split_by_hour
+
+    rng = random.Random(5)
+    cases = ["2026-11-24T09:59:59+09:00", "2026-11-24T23:30:00+09:00", "2026-11-24T10:00:00+09:00",
+             "2026-11-24T10:00:00.500000+09:00", "2026-11-24T08:15:00"]
+    for _ in range(3000):
+        at = datetime(2026, 11, 24, rng.randrange(24), rng.randrange(60), rng.randrange(60)).astimezone()
+        cases.append(at.isoformat(timespec="seconds"))
+    for started_at in cases:
+        for seconds in (0, 1, 59, 60, 599, 3599, 3600, 3601, 7300, rng.randrange(1, 20000)):
+            assert list(_split_by_hour(started_at, seconds)) == list(_split_reference(started_at, seconds)), (started_at, seconds)
+    assert list(_split_by_hour("not a time", 60)) == []
+
+
+def test_the_report_reads_hours_once_for_both_charts(store):
+    """시각별 합계와 히트맵을 따로 구한 값과 한 번에 구한 값이 같음."""
+    with store._connection() as conn:
+        conn.executemany(
+            "INSERT INTO activity_events (started_at, seconds, category, app_name, window_title, url, reason)"
+            " VALUES (?, ?, ?, 'a.exe', 't', NULL, 'test')",
+            [(datetime(2026, 11, 24, 9, 50).astimezone().isoformat(timespec="seconds"), 1800, "productive"),
+             (datetime(2026, 11, 25, 23, 40).astimezone().isoformat(timespec="seconds"), 3600, "unproductive")],
+        )
+    hourly, grid = store.hour_breakdown_between(DAY, DAY + timedelta(days=1))
+
+    assert hourly == store.hourly_summaries_between(DAY, DAY + timedelta(days=1))
+    assert grid == store.weekday_hour_totals_between(DAY, DAY + timedelta(days=1))
+    assert (grid[1][9], grid[1][10]) == (600, 1200)  # 화 9:50부터 30분 → 9시 10분, 10시 20분
+    assert (grid[2][23], hourly[23].unproductive_seconds) == (1200, 1200)  # 수 23:40, 자정 넘는 40분은 기간 밖

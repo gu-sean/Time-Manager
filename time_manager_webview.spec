@@ -56,7 +56,10 @@ a = Analysis(
     runtime_hooks=[],
     # 테스트 도구는 앱에 넣지 않음: 테스트와 빌드를 같은 환경에서 하면(GitHub Actions) pytest 와
     # 그 의존성 pygments 가 함께 묶여 실행 파일이 약 2MB 커지고 쓰지 않는 글꼴 모듈까지 들어갔음
-    excludes=["pytest", "_pytest", "pygments"],
+    # PIL 은 트레이 그림(PNG 읽기·ICO 만들기)에만 씀 → 쓰지 않는 AVIF(7.7MB)·WebP·색 관리 모듈은 뺌 (폴더 약 8MB 감소)
+    # - PIL 은 이미지 형식 플러그인을 없으면 건너뛰며 불러옴 (Image.init 의 ImportError 무시)
+    excludes=["pytest", "_pytest", "pygments",
+              "PIL._avif", "PIL.AvifImagePlugin", "PIL._webp", "PIL.WebPImagePlugin", "PIL._imagingcms", "PIL.ImageCms"],
     noarchive=False,
     optimize=0,
 )

@@ -45,6 +45,12 @@ class TrayController:
         self._icon: Any = None
         self._ready = threading.Event()
         self._quitting = False
+        # 창이 보이는지. 화면(웹 페이지)에 알려서 숨어 있는 동안 주기적 갱신을 멈추게 함
+        # - 트레이로 시작하면 pywebview 가 WebView2 가 준비되기 전에 창을 숨겨 페이지는 계속 "보임" 으로 알았음
+        #   → 아무도 보지 않는데 5초마다 대시보드, 2.5초마다 현재 활동을 불러왔음
+        self._shown = not start_hidden
+        # 알림은 하나씩, 보내는 때의 최신 상태로: 숨김·보임이 빠르게 바뀌면 늦게 도착한 옛 상태가 마지막이 될 수 있음
+        self._telling = threading.Lock()
 
     # -- 창 -----------------------------------------------------------------
 
@@ -54,6 +60,61 @@ class TrayController:
             self.window.native.FormClosing += self._on_form_closing
         except Exception:
             _log.exception("could not watch the window; closing it will quit the app")
+        try:
+            self.window.native.VisibleChanged += self._on_visible_changed
+            # 최소화·복원: 페이지는 최소화돼도 "보임" 으로 알고 계속 새로 고쳤음
+            self.window.native.Resize += self._on_visible_changed
+            self.window.events.loaded += self._on_page_loaded  # 페이지를 (다시) 불러올 때마다 현재 상태
+        except Exception:
+            _log.exception("could not watch the window's visibility; the page keeps refreshing while hidden")
+
+    def _on_visible_changed(self, form: Any, _args: Any) -> None:
+        # UI 스레드. 페이지에 알리는 것은 다른 스레드에서 (evaluate_js 는 UI 스레드를 기다림)
+        try:
+            shown = _on_screen(form)
+        except Exception:
+            return
+        if shown != self._shown:
+            self._shown = shown
+            self._apply_memory_level()
+            threading.Thread(target=self.tell_page_visibility, daemon=True).start()
+
+    def _on_page_loaded(self, *_: Any) -> None:
+        # pywebview 의 작업 스레드. 트레이로 시작하면 창을 숨길 때는 WebView2 가 아직 없어 여기서 처음 적용됨
+        self.tell_page_visibility()
+        try:
+            from System import Action
+
+            self.window.native.Invoke(Action(self._apply_memory_level))
+        except Exception:
+            _log.debug("could not reach the window thread", exc_info=True)
+
+    def _apply_memory_level(self) -> None:
+        """숨어 있는 동안 WebView2 가 메모리를 덜 쓰게 함. UI 스레드에서 호출.
+
+        - 스크립트는 그대로 돎: 창을 닫아 둔 채 도는 집중 타이머의 알림이 늦지 않음 (TrySuspend 는 멈춰서 쓰지 않음)
+        - 다시 보일 때 Normal 로 되돌려야 함 (저절로 돌아오지 않음)
+        - 이 기능이 없는 오래된 WebView2 런타임에서는 아무것도 하지 않음
+        """
+        try:
+            core = self.window.native.webview.CoreWebView2
+            if core is None:
+                return  # 아직 준비 전: 페이지를 불러온 뒤(loaded) 다시 적용
+            from Microsoft.Web.WebView2.Core import CoreWebView2MemoryUsageTargetLevel as Level
+
+            core.MemoryUsageTargetLevel = Level.Normal if self._shown else Level.Low
+        except Exception:
+            _log.debug("could not change the WebView2 memory level", exc_info=True)
+
+    def tell_page_visibility(self, *_: Any) -> None:
+        """화면에 창이 보이는지 알림. 페이지가 아직 준비되지 않았으면 다음 기회(loaded)에 다시 알림."""
+        try:
+            with self._telling:
+                self.window.evaluate_js(
+                    f"window.tmWindowShown && window.tmWindowShown({'true' if self._shown else 'false'})"
+                )
+        except Exception:
+            _log.debug("could not tell the page whether the window is shown", exc_info=True)
 
     def _on_form_closing(self, form: Any, args: Any) -> None:
         # UI 스레드에서 실행. 예외가 나가면 안 됨
@@ -196,3 +257,14 @@ class TrayController:
                 self._icon.notify(HINT_MESSAGE, DISPLAY_NAME)
         except Exception:
             _log.exception("could not show the tray hint")
+
+
+def _on_screen(form: Any) -> bool:
+    """창이 화면에 보이는지: 트레이로 숨겼거나 최소화했으면 보이지 않음."""
+    if not form.Visible:
+        return False
+    try:
+        from System.Windows.Forms import FormWindowState
+    except ImportError:  # WinForms 밖 (테스트)
+        return True
+    return form.WindowState != FormWindowState.Minimized

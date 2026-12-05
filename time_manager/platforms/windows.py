@@ -21,6 +21,8 @@ _NO_ADDRESS_BAR = "브라우저 주소창을 찾지 못했어요"
 # 검색 한도. Edge·Chrome 158 의 주소창은 9단계, 페이지를 빼면 전체 컨트롤은 수백 개
 _MAX_SEARCH_DEPTH = 20
 _MAX_SEARCH_CONTROLS = 1500
+# 주소창을 기억해 둘 브라우저 창 수
+_REMEMBERED_BARS = 8
 # 점으로 나뉜 이름 + 글자로 된 최상위 도메인
 _HOST_NAME = re.compile(r"^(?:[\w-]+\.)+(?:[^\W\d_]{2,}|xn--[a-z0-9-]+)$")
 _IPV4 = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$")
@@ -211,12 +213,24 @@ def _image_path(pid: int) -> str:
         kernel32.CloseHandle(handle)
 
 
-def _initialize_com() -> None:
-    # UI 자동화·오디오 조회는 스레드마다 COM 초기화가 필요. 스레드가 사는 동안 유지
-    if not hasattr(_com, "initializer"):
+class _ComThread:
+    """한 스레드의 COM 초기화와, 그 스레드에서 찾은 창별 주소창."""
+
+    def __init__(self) -> None:
         import uiautomation as auto
 
-        _com.initializer = auto.UIAutomationInitializerInThread()
+        self.address_bars: dict[int, object] = {}
+        self.initializer = auto.UIAutomationInitializerInThread()
+
+    def __del__(self) -> None:
+        self.address_bars.clear()  # COM 을 끝내기 전에 놓아야 함
+
+
+def _initialize_com() -> _ComThread:
+    # UI 자동화·오디오 조회는 스레드마다 COM 초기화가 필요. 스레드가 사는 동안 유지
+    if not hasattr(_com, "thread"):
+        _com.thread = _ComThread()
+    return _com.thread
 
 
 def _active_browser_url(hwnd: int, app_name: str) -> tuple[object, str]:
@@ -230,14 +244,37 @@ def _active_browser_url(hwnd: int, app_name: str) -> tuple[object, str]:
         return None, "브라우저 URL 수집 불가: uiautomation 미설치 (pip install uiautomation)"
 
     try:
-        _initialize_com()
-        return _read_address_bar(auto.ControlFromHandle(hwnd))
+        bars = _initialize_com().address_bars
+        # 주소창 찾기는 화면 요소 수백 개를 다른 프로세스에 묻느라 1초 가까이 걸림
+        # → 창마다 찾은 주소창을 기억해 바로 읽고, 사라졌을 때만 다시 찾음
+        bar = bars.pop(int(hwnd), None)
+        answer = _read_remembered_bar(bar) if bar is not None else None
+        if answer is None:
+            bar = _find_address_bar(auto.ControlFromHandle(hwnd))
+            answer = _read_bar(bar)
+        if bar is not None and not answer[1]:
+            bars[int(hwnd)] = bar
+            while len(bars) > _REMEMBERED_BARS:
+                del bars[next(iter(bars))]
+        return answer
     except Exception as exc:
         return None, f"브라우저 URL 추출 실패: {type(exc).__name__}"
 
 
+def _read_remembered_bar(bar: object) -> tuple[object, str] | None:
+    """기억한 주소창 읽기. 창이 바뀌어 없어졌거나 읽지 못하면 None (처음부터 다시 찾음)."""
+    try:
+        answer = _read_bar(bar)
+    except Exception:
+        return None
+    return None if answer[1] else answer
+
+
 def _read_address_bar(window: object) -> tuple[object, str]:
-    bar = _find_address_bar(window)
+    return _read_bar(_find_address_bar(window))
+
+
+def _read_bar(bar: object | None) -> tuple[object, str]:
     if bar is None:
         return None, _NO_ADDRESS_BAR
     if bar.HasKeyboardFocus:

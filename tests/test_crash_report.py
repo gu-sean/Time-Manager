@@ -21,7 +21,7 @@ class BuildCrashReportTests(unittest.TestCase):
 
         self.assertIn("ValueError", report)
         self.assertIn("boom", report)
-        self.assertIn(str(data_dir), report)
+        self.assertIn(crash_report.hide_user_folder(str(data_dir)), report)
 
     def test_report_includes_recent_log_lines(self) -> None:
         with TemporaryDirectory() as temp_dir:
@@ -37,6 +37,30 @@ class BuildCrashReportTests(unittest.TestCase):
             report = crash_report.build_crash_report(_make_exc(), data_dir)
 
         self.assertIn("로그 파일을 읽을 수 없어요", report)
+
+
+class HideUserFolderTests(unittest.TestCase):
+    """진단에 필요 없는 Windows 사용자 이름은 보고서에 넣지 않음."""
+
+    def test_the_user_folder_is_hidden_everywhere_in_the_report(self) -> None:
+        home = Path.home()
+        with TemporaryDirectory(dir=home) as temp_dir:
+            data_dir = Path(temp_dir)
+            (data_dir / "time-manager.log").write_text(f"INFO started with data dir {data_dir}\n", encoding="utf-8")
+            report = crash_report.build_crash_report(_make_exc(), data_dir)
+
+        self.assertNotIn(str(home).lower(), report.lower())
+        self.assertIn("%USERPROFILE%", report)
+        self.assertIn("started with data dir", report)
+
+    def test_slashes_and_letter_case_do_not_matter(self) -> None:
+        home = str(Path.home())
+        text = f"{home.upper()}/a.py and {home.replace(chr(92), '/')}"
+        self.assertEqual(crash_report.hide_user_folder(text), "%USERPROFILE%/a.py and %USERPROFILE%")
+
+    def test_another_folder_that_only_starts_the_same_is_kept(self) -> None:
+        other = f"{Path.home()}2\\notes.txt"
+        self.assertEqual(crash_report.hide_user_folder(other), other)
 
 
 class HandleCrashTests(unittest.TestCase):

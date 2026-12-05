@@ -3,7 +3,13 @@ import { previewAiRequest } from '../api';
 import { useAiRequest } from '../hooks/useAiRequest';
 import { AiFailure, AiPreview, AiProgress } from './AiRequestControls';
 import CoachingHistory from './CoachingHistory';
-import type { AICoaching, ReviewData, ReviewStatGroup } from '../types';
+import Icon from './Icon';
+import type { AICoaching, ReviewData, ReviewSegment, ReviewStatGroup } from '../types';
+
+/** "하루 구성" 막대·범례 색: 생산 막대는 흰 글자가 읽히게 차트 색보다 조금 진하게 (App.css). */
+function compositionColor(seg: ReviewSegment): string {
+  return seg.category === 'productive' ? 'var(--tm-composition-productive)' : seg.color;
+}
 
 function StatGroupCard({
   title,
@@ -90,7 +96,10 @@ function AiCoachingCard({ external, dateIso, onGetCoaching }: AiCoachingCardProp
   return (
     <div className="tm-card">
       <div className="tm-rule-list-head" style={{ marginBottom: 6 }}>
-        <div className="tm-card-title">✨ 맞춤 코칭</div>
+        <div className="tm-card-title tm-title-with-icon">
+          <Icon name="sparkle" size={16} className="tm-title-icon" />
+          맞춤 코칭
+        </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div className="tm-segment" role="group" aria-label="코칭 범위">
             {(['day', 'week'] as const).map((value) => (
@@ -178,9 +187,9 @@ export default function Review({ data, external, dateIso, onGetCoaching, onOpenI
             <div className="tm-composition-bar">
               {composition.segments.map((seg) => (
                 <div
-                  className="tm-composition-seg"
+                  className={`tm-composition-seg ${seg.category}`}
                   key={seg.category}
-                  style={{ width: `${seg.pct}%`, background: seg.color }}
+                  style={{ width: `${seg.pct}%`, background: compositionColor(seg) }}
                 >
                   {seg.pct}%
                 </div>
@@ -189,7 +198,7 @@ export default function Review({ data, external, dateIso, onGetCoaching, onOpenI
             <div className="tm-composition-legend">
               {composition.segments.map((seg) => (
                 <span className="tm-composition-legend-item" key={seg.category}>
-                  <span className="tm-legend-dot" style={{ background: seg.color }} />
+                  <span className="tm-legend-dot" style={{ background: compositionColor(seg) }} />
                   {seg.label} · {seg.time}
                 </span>
               ))}
@@ -223,7 +232,9 @@ export default function Review({ data, external, dateIso, onGetCoaching, onOpenI
       </div>
 
       <div className="tm-card tm-review-suggestion">
-        <span className="tm-review-suggestion-icon">💡</span>
+        <span className="tm-review-suggestion-icon">
+          <Icon name="lightbulb" size={20} />
+        </span>
         <div>
           <div className="tm-review-suggestion-label">다음 분석 제안</div>
           <div className="tm-review-suggestion-text">{suggestion}</div>
